@@ -54,120 +54,12 @@ static const Plane *selectedPlane(){
 }
 static int apiCode;
 #include "appearance.h"
-static uint32_t lastNetAttempt,lastSignalCheck,weakSince,lastRoamScan;
-static volatile uint8_t disconnectReason;
-static volatile bool associated;
-static volatile uint32_t associatedAt;
-enum class WifiLink : uint32_t { offline, connecting, retrying, online };
-static std::atomic<WifiLink> wifiLink{WifiLink::offline};
-static bool wifiAttempted;
-static WifiLink currentWifiLink(){
-  if(cfg[SSID].isEmpty())return WifiLink::offline;
-  WifiLink phase=wifiLink.load();
-  if(phase==WifiLink::online)return WiFi.status()==WL_CONNECTED?phase:WifiLink::offline;
-  if(associated && phase==WifiLink::offline)return WifiLink::retrying;
-  // A synchronous begin() failure can have no corresponding disconnect event.
-  if(!associated && millis()-lastNetAttempt>=25000)return WifiLink::offline;
-  return phase;
-}
-static void connectWifi(int channel=0,const uint8_t *bssid=nullptr){
-  lastNetAttempt=millis();
-  wifiLink.store(wifiAttempted?WifiLink::retrying:WifiLink::connecting);
-  wifiAttempted=true;
-  const auto status=WiFi.begin(cfg[SSID].c_str(),cfg[PASS].isEmpty()?nullptr:cfg[PASS].c_str(),channel,bssid);
-  // Re-selecting the current AP may return immediately without a new GOT_IP.
-  if(status==WL_CONNECTED && !bssid && WiFi.SSID()==cfg[SSID])wifiLink.store(WifiLink::online);
-}
-static bool haveCandidate,securityMismatch;
-static uint8_t lastCandidate[6];
-static bool probePending;
-static int seenNetworks=-1,matchingChannel,matchingAuth=-1;
-static int startScan(){
-  if(WiFi.status()!=WL_CONNECTED) WiFi.disconnect(false,false);
-  return WiFi.scanNetworks(true,true);
-}
-
 static bool due(uint32_t now,uint32_t at){return (int32_t)(now-at)>=0;}
 static bool hasFix(){return gps.location.isValid() && gps.location.age()<15000;}
 static Area currentArea(){
   return {hasFix()?gps.location.lat():cfg[LAT].toDouble(),hasFix()?gps.location.lng():cfg[LON].toDouble(),cfg[RANGE].toInt()};
 }
-static void network(bool newProfile=false){
-  if(probePending){WiFi.scanDelete();probePending=false;}
-  weakSince=0;
-  if(newProfile){disconnectReason=0;haveCandidate=false;securityMismatch=false;wifiAttempted=false;}
-  if(cfg[SSID].length())connectWifi();
-  else {wifiLink.store(WifiLink::offline);WiFi.disconnect(false,false);}
-  seenNetworks=-1; matchingChannel=0; matchingAuth=-1;
-  lastNetAttempt=millis();
-}
-static void networkProbe(){
-  if(choosingNetwork || cfg[SSID].isEmpty()) return;
-  const bool connected=WiFi.status()==WL_CONNECTED;
-  const uint32_t now=millis();
-  if(!probePending){
-    if(connected){
-      if(now-lastSignalCheck<2000)return;
-      lastSignalCheck=now;
-      if(WiFi.RSSI()>-75){weakSince=0;return;}
-      if(!weakSince)weakSince=now;
-      if(now-weakSince<15000 || (lastRoamScan && now-lastRoamScan<90000) || busy)return;
-      lastRoamScan=now;
-    }else{
-      weakSince=0;
-      if(associated || seenNetworks!=-1 || now-lastNetAttempt<25000)return;
-    }
-    probePending=startScan()==WIFI_SCAN_RUNNING;
-    if(!probePending) seenNetworks=-2;
-    return;
-  }
-  int count=WiFi.scanComplete();
-  if(count==WIFI_SCAN_RUNNING) return;
-  seenNetworks=count; probePending=false;
-  wifi_ap_record_t current{};
-  if(connected && (esp_wifi_sta_get_ap_info(&current)!=ESP_OK || current.rssi>-75)){
-    WiFi.scanDelete();return;
-  }
-  if(!connected && count>=0 && wifiBook.count>1){
-    // After an unsuccessful attempt, give the next visible saved SSID a turn.
-    unsigned visible=0;
-    for(int j=0;j<count;j++){
-      int i=wifiBook.find(WiFi.SSID(j).c_str());
-      if(i>=0 && matchesSecurity(WiFi.encryptionType(j),wifiBook.entries[i].password))visible|=1u<<i;
-    }
-    int active=wifiBook.find(cfg[SSID].c_str());
-    for(int step=1;step<=wifiBook.count;step++){
-      int i=(active+step)%wifiBook.count;
-      if(visible && !(visible&(1u<<i)))continue;
-      if(i!=active){useProfile(i);haveCandidate=false;}
-      break;
-    }
-  }
-  int best=-1,successor=-1,first=-1;
-  securityMismatch=false;
-  for(int i=0;i<count;i++) if(WiFi.SSID(i)==cfg[SSID]){
-    auto auth=WiFi.encryptionType(i);
-    if(!matchesSecurity(auth,cfg[PASS].c_str())){securityMismatch=true;continue;}
-    if(connected && (auth!=current.authmode || !memcmp(WiFi.BSSID(i),current.bssid,6) ||
-                     WiFi.RSSI(i)<current.rssi+10))continue;
-    if(best<0 || WiFi.RSSI(i)>WiFi.RSSI(best)) best=i;
-    if(!connected && haveCandidate){
-      const uint8_t *id=WiFi.BSSID(i);
-      if(first<0 || memcmp(id,WiFi.BSSID(first),6)<0)first=i;
-      if(memcmp(id,lastCandidate,6)>0 && (successor<0 || memcmp(id,WiFi.BSSID(successor),6)<0))successor=i;
-    }
-  }
-  if(first>=0)best=successor>=0?successor:first;
-  if(best>=0){
-    securityMismatch=false;
-    uint8_t bssid[6]; memcpy(bssid,WiFi.BSSID(best),6);
-    memcpy(lastCandidate,bssid,6);haveCandidate=true;
-    matchingChannel=WiFi.channel(best); matchingAuth=WiFi.encryptionType(best);
-    if(connected)Serial.printf("WiFi roam RSSI %d -> %d channel %d\n",current.rssi,WiFi.RSSI(best),matchingChannel);
-    connectWifi(matchingChannel,bssid);
-  }
-  WiFi.scanDelete();
-}
+#include "wifi_connection.h"
 static bool storeBook(const WifiBook &book){
   if(prefs.putBytes("wifiBook1",&book,sizeof(book))!=sizeof(book))return false;
   wifiBook=book;
@@ -210,6 +102,7 @@ static bool forgetSaved(int i){
   bool active=cfg[SSID]==wifiBook.entries[i].ssid;
   WifiBook updated=wifiBook;updated.erase(i);
   if(!storeBook(updated))return false;
+  candidates.clear();tryUnseen=false; // Removing a profile shifts the saved indices.
   if(active){useProfile(wifiBook.preferred);network(true);}
   return true;
 }
@@ -763,7 +656,7 @@ static void touchInput(bool down,int x,int y){
       }
     }
     else if(page==2 && editing && field==SSID && y>=121 && y<159){
-      probePending=false; WiFi.scanDelete(); startScan(); networkIndex=0;choosingNetwork=true;
+      openNetworkPicker();
     }
     else if(page==2 && !editing && y>=212 && y<237 && ((x>=5 && x<55) || (x>=265 && x<315))){
       int group=(settingsGroup()+(x<55?settingsGroups-1:1))%settingsGroups;
@@ -938,7 +831,7 @@ static void status(){
     world::offsets?(world::flash?"flash":"SD"):"none",installedRecord.revision,mapPrompt,mapConsent,mapBusy,unsigned(mapUpdate::written),mapUpdate::lastError,unsigned(world::cacheBytes));
   Serial.printf("Keyboard input=%s light=%ld symbolLock=%d\n",matrixKeyboard?"matrix":"char",cfg[KEY_LIGHT].toInt(),symbolLock);
   Serial.printf("Network configured=%d keySet=%d reason=%u scan=%d matchChannel=%d auth=%d clock=%d link=%u\n",
-    !cfg[SSID].isEmpty(),!cfg[PASS].isEmpty(),disconnectReason,seenNetworks,matchingChannel,matchingAuth,time(nullptr)>1700000000,unsigned(currentWifiLink()));
+    !cfg[SSID].isEmpty(),!cfg[PASS].isEmpty(),disconnectReason.load(),seenNetworks,matchingChannel,matchingAuth,time(nullptr)>1700000000,unsigned(currentWifiLink()));
   Serial.printf("ADS-B period=%ld used=%u/500 last=%u retryAt=%u next=%u busy=%d storage=%d\n",
     cfg[PERIOD].toInt(),budget.usedToday(time(nullptr)),budget.last,budget.retryAt,
     budget.nextAllowed(cfg[PERIOD].toInt()),busy,budgetReady);
@@ -970,10 +863,10 @@ void setup(){
   },ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   WiFi.onEvent([](WiFiEvent_t){associatedAt=millis();associated=true;},ARDUINO_EVENT_WIFI_STA_CONNECTED);
   WiFi.onEvent([](WiFiEvent_t){disconnectReason=0;wifiLink.store(WifiLink::online);},ARDUINO_EVENT_WIFI_STA_GOT_IP);
-  WiFi.onEvent([](WiFiEvent_t){if(associated)wifiLink.store(WifiLink::retrying);},ARDUINO_EVENT_WIFI_STA_LOST_IP);
+  WiFi.onEvent([](WiFiEvent_t){if(associated){associatedAt=millis();wifiLink.store(WifiLink::retrying);}},ARDUINO_EVENT_WIFI_STA_LOST_IP);
   if(cfg[ZONE]=="Budapest") esp_wifi_set_country_code("HU",true);
   WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
-  WiFi.setAutoReconnect(false); network(); zone();
+  WiFi.setAutoReconnect(false); network(); networkProbe(); zone();
   networkGate=xSemaphoreCreateMutex();wxJobs=xQueueCreate(1,sizeof(WxRequest));wxReplies=xQueueCreate(1,sizeof(WxFrame));
   xTaskCreatePinnedToCore(wxWorker,"weather",14336,nullptr,1,nullptr,0);
   requests=xQueueCreate(1,sizeof(TrafficRequest)); results=xQueueCreate(1,sizeof(Traffic));
@@ -1028,10 +921,7 @@ static void serviceInterface(){
     }
     lastStatus=now; status();
   }
-  if(!choosingNetwork && !probePending && cfg[SSID].length() && WiFi.status()!=WL_CONNECTED && millis()-lastNetAttempt>45000){
-    if(!associated)network();
-    else if(millis()-associatedAt>90000){WiFi.disconnect(false,false);network();}
-  }
+
 }
 void loop(){
   static bool initial=true;

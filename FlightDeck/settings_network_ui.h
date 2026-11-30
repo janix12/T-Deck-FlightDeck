@@ -62,7 +62,7 @@ static void savedTouch(int x,int y){
   if(wifiScreen==WifiScreen::list){
     if(saveButton.contains(x,y)){
       wifiScreen=WifiScreen::closed;field=SSID;editing=true;edit="";pickedAuth=-1;pickedSsid="";notice="";
-      probePending=false;WiFi.scanDelete();startScan();networkIndex=0;choosingNetwork=true;
+      openNetworkPicker();
     }else if(y>=173 && y<197 && wifiBook.count>4 && (x<59 || x>=262))savedIndex=savedIndex<4?4:0;
     else if(y>=60 && y<172){
       int i=savedIndex/4*4+(y-60)/28;
