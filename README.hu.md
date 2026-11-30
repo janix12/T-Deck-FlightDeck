@@ -10,6 +10,8 @@ A **Firmware-verzió** listában alapból a legfrissebb kiadás van kiválasztva
 
 Nézd meg, melyik település fölött jár egy repülő. A FlightDeck a LilyGO T-Deck 320 × 240 pixeles kijelzőjén repülőtérképet, gépadatlapot, mozgó esőradart és hőmérsékleti térképet jelenít meg. A repülők ADS-B helyzetjelentései Wi-Fi-n érkeznek. Opcionális GPS-szel a térkép utazás közben követi a helyzetedet.
 
+![A FlightDeck 1.5.3 indítóképernyője a verziószámmal és a projekt GitHub-oldalára vezető QR-kóddal.](docs/images/v153-splash.png)
+
 | Élő forgalom · 29 gép Budapest körül | Repülőlista · DLH6CH kiválasztva |
 |:---:|:---:|
 | ![A Légtér cím mellett az aktív Wi-Fi jele és a 29-es gépszám, a térképen repülőikonok látszanak.](docs/images/wifi131-traffic-hu.png) | ![A budapesti forgalomból kiválasztott DLH6CH járat a géplistában.](docs/images/wifi131-list-hu.png) |
@@ -17,10 +19,10 @@ Nézd meg, melyik település fölött jár egy repülő. A FlightDeck a LilyGO 
 | ![A gépadatlapon bekapcsolt Követés és Csak ez a gép kapcsolók.](docs/images/wifi131-controls-hu.png) | ![A térkép közepén a követett DLH6CH járat ikonja és hívójele.](docs/images/wifi131-map-hu.png) |
 | **Közép-európai esőradar** | **Felszínközeli léghőmérséklet** |
 | ![A RainViewer csapadékrétege és az aktív Wi-Fi jele.](docs/images/wifi131-rain-hu.png) | ![Hőmérsékleti térkép Budapest körül.](docs/images/wifi131-heat-hu.png) |
-| **Műszerek · v1.5.0** | **Beállítások · v1.4.0** |
-| ![A szenzorkártyák alatt látszik a RAM és a PSRAM foglaltsága, valamint a két CPU-mag terhelése és a microSD szabad és teljes tárhelye.](docs/images/v150-instruments-hu.png) | ![A Kijelző és eszköz lap műveletikonjai.](docs/images/v140-settings-hu.png) |
+| **Műszerek · v1.5.3** | **Beállítások · v1.5.3** |
+| ![A szenzorkártyák alatt látszik a RAM és a PSRAM foglaltsága, valamint a két CPU-mag terhelése és a „Nincs kártya” jelzés.](docs/images/v153-instruments-hu.png) | ![A Kijelző és eszköz lap műveletikonjai.](docs/images/v153-settings-hu.png) |
 
-A repülőforgalmi és időjárási képek a v1.3.1, a Műszerek képe a v1.5.0, a Beállítások képe a v1.4.0 kijelzőjéről származnak. A lapcím melletti három ív az aktív Wi-Fi-kapcsolatot mutatja. A radaron az ADS-B-lekéréskor észlelt 29 gép és a követésre kiválasztott DLH6CH járat látszik. A felület nyelve a **Beállítások → Nyelv** sorban váltható. [Korábbi példa az API-korlát jelzésére](docs/images/airspace.png)
+A repülőforgalmi és időjárási képek a v1.3.1, az indítóképernyő, a Műszerek és a beállítási lapok a v1.5.3 kijelzőjéről származnak. A lapcím melletti három ív az aktív Wi-Fi-kapcsolatot mutatja. A radaron az ADS-B-lekéréskor észlelt 29 gép és a követésre kiválasztott DLH6CH járat látszik. A felület nyelve a **Beállítások → Nyelv** sorban váltható. [Korábbi példa az API-korlát jelzésére](docs/images/airspace.png)
 
 | Térkép és géplista a trackballal | Térkép mozgatása érintéssel |
 |:---:|:---:|
@@ -116,7 +118,7 @@ A [telepítőmappában](install/) két kész firmware található. Az alábbi pa
 
 Az első indításkor válaszd a **Térkép letöltése** ablakban a **Letöltés** gombot. A jelenlegi csomag 5,84 MB. A v1.5.1 első USB-telepítése SD nélkül is felajánlja a belső tárhelyet. Válaszd a **Később** gombot, ha még be kell állítanod a Wi-Fi-t. Letöltés után a térkép offline használható.
 
-![A Tárhely lapon a Térkép tárhelye sor Automatikus állásban van.](docs/images/v151-storage-hu.png)
+![A Tárhely lapon a Térkép tárhelye sor Automatikus állásban van.](docs/images/v153-storage-hu.png)
 
 **Beállítások → Tárhely → Térkép tárhelye.** Az **Automatikus** mód először a belső tárra tölti le a térképet, ha ott elfér. Menet közben is felismeri az írható kártyát, rámásolja a térképet `/WORLD.FDM` néven, visszaolvassa, ellenőrzi az SHA-256-ot, majd a kártyáról olvas. A másoláshoz nem kell internet vagy gombnyomás. Ha az ellenőrzés hibát jelez, a belső példány használható tovább. **Belső** módban a térképet továbbra is a flashből olvassa, a kártyára másolat kerül. **SD** módban a letöltés elsődleges célja a kártya. A kártya kivételekor a készülék használja a meglévő, érvényes belső másolatot. A választás újraindítás után is megmarad.
 

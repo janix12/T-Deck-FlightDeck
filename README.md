@@ -10,6 +10,8 @@ The **Firmware version** list selects the latest release by default. To restore 
 
 See which town an aircraft is flying over. FlightDeck turns the 320 × 240 display of a LilyGO T-Deck into a flight map with aircraft details, animated rain radar and a temperature map. Aircraft positions come from ADS-B reports over Wi-Fi. An optional GPS sets the map centre as you travel.
 
+![The FlightDeck 1.5.3 startup screen with its version number and a QR code linking to the GitHub project.](docs/images/v153-splash.png)
+
 | Live traffic · 29 aircraft around Budapest | Aircraft list · DLH6CH selected |
 |:---:|:---:|
 | ![The Airspace title shows active Wi-Fi and a count of 29 aircraft, with aircraft icons on the map.](docs/images/wifi131-traffic-en.png) | ![Flight DLH6CH selected in the list of aircraft around Budapest.](docs/images/wifi131-list-en.png) |
@@ -17,10 +19,10 @@ See which town an aircraft is flying over. FlightDeck turns the 320 × 240 displ
 | ![The Follow and Solo aircraft switches are both on in the aircraft details.](docs/images/wifi131-controls-en.png) | ![The icon and callsign of the tracked flight DLH6CH in the centre of the map.](docs/images/wifi131-map-en.png) |
 | **Rain radar over Central Europe** | **Surface air temperature** |
 | ![The RainViewer precipitation layer with the active Wi-Fi icon.](docs/images/wifi131-rain-en.png) | ![Temperature map around Budapest.](docs/images/wifi131-heat-en.png) |
-| **Instruments · v1.5.0** | **Settings · v1.4.0** |
-| ![Memory, per-core CPU load and free / total microSD space on the Instruments screen.](docs/images/v150-instruments-en.png) | ![Action icons on the Display and device settings page.](docs/images/v140-settings-en.png) |
+| **Instruments · v1.5.3** | **Settings · v1.5.3** |
+| ![Memory usage, per-core CPU load and the microSD “No card” indicator on the Instruments screen.](docs/images/v153-instruments-en.png) | ![Action icons on the Display and device settings page.](docs/images/v153-settings-en.png) |
 
-The traffic and weather screens were captured on v1.3.1. The Instruments screen was captured on v1.5.0 and Settings on v1.4.0. The three waves beside the page title show an active Wi-Fi connection. The radar recorded 29 aircraft in one live ADS-B update, with DLH6CH selected for tracking. Choose **Beállítások → Nyelv → English** for the English interface. [Earlier example of the API limit notice](docs/images/airspace.png)
+The traffic and weather screens were captured on v1.3.1. The startup, Instruments and Settings screens were captured on v1.5.3. The three waves beside the page title show an active Wi-Fi connection. The radar recorded 29 aircraft in one live ADS-B update, with DLH6CH selected for tracking. Choose **Beállítások → Nyelv → English** for the English interface. [Earlier example of the API limit notice](docs/images/airspace.png)
 
 | Using the trackball | Using the touchscreen |
 |:---:|:---:|
@@ -116,7 +118,7 @@ The [installation folder](install/) contains two ready-to-flash images. The comm
 
 On first boot, choose **Download** in the **Download map** dialog. The current package is 5.84 MB. A first USB installation of v1.5.1 offers internal storage even with an empty card slot. Choose **Later** if you need to configure Wi-Fi first. The downloaded map works offline.
 
-![The Storage settings page with Map storage set to Automatic.](docs/images/v151-storage-en.png)
+![The Storage settings page with Map storage set to Automatic.](docs/images/v153-storage-en.png)
 
 **Settings → Storage → Map storage.** **Automatic** downloads to internal flash first when the map fits. Insert a writable card at any time and FlightDeck copies the map to `/WORLD.FDM`, reads it back, verifies its SHA-256 and reads from the card. Copying works offline without pressing a button. If verification fails, the internal map remains available. **Internal** keeps reading from flash while maintaining a copy on the card. **SD** prefers the card for downloads. Removing the card switches back to a valid internal copy when available. Your choice survives a restart.
 

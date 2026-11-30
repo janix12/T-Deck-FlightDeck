@@ -1,6 +1,8 @@
 import { installFirmware } from "./flash.js?v=storage151";
 
 const en = {
+  splashAlt: "A jet over a map, with the FlightDeck v1.5.3 label and a QR code linking to the GitHub project.",
+  splashCaption: "FlightDeck 1.5.3 · Startup screen",
   storageAlt: "The Storage settings page with Map storage set to Automatic.",
   storageCaption: "Map storage · Automatic mode",
   mapModes: "Internal keeps reading from flash after copying. SD prefers the card for downloads. Wi-Fi updates preserve the partition layout on older installations. If the legacy data partition holds unrelated files, use a writable card.",
@@ -9,7 +11,7 @@ const en = {
   mapFirst: "After a first USB installation, choose Download. FlightDeck downloads the 5.84 MB map to internal storage over Wi-Fi, even with the card slot empty. Choose Later to set up Wi-Fi first.",
   mapCheck: "At startup and every 24 hours, the device checks a small revision file on GitHub. If the map is current, that is the only download. For a new edition it downloads the package automatically and verifies the stored file with SHA-256 before activating it. After corruption or an interrupted download, it retries when Wi-Fi and a synchronised clock are available.",
   instrumentCardsCaption: "Instruments · sensors, memory, CPU and microSD",
-  instrumentCardsAlt: "The v1.5.0 Instruments screen shows free and total microSD space below the memory and CPU gauges.",
+  instrumentCardsAlt: "The Instruments screen shows temperature, humidity, pressure, memory usage and CPU load. The microSD row reads “No card”.",
   settingsPanelCaption: "Settings · Display and device",
   settingsPanelAlt: "The Display and device settings. Icons at the end of each row indicate cycling, editing or toggling a value.",
   saverDemoCaption: "Screen saver · clock and tap to wake",
