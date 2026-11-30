@@ -87,6 +87,10 @@ def main(usb=False):
 
 
 if __name__ == "__main__":
+    from menu_guide import generate
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--usb", action="store_true", help="Generate the USB catalog after packaging install/.")
-    main(usb=parser.parse_args().usb)
+    usb = parser.parse_args().usb
+    main(usb=usb)
+    generate()

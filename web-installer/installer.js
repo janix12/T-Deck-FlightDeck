@@ -1,6 +1,8 @@
 import { installFirmware } from "./flash.js?v=storage151";
 
 const en = {
+  menuGuide: "Menu map and features",
+  screenPoster: "Full-size screen overview (Hungarian)",
   splashAlt: "A jet over a map, with the FlightDeck v1.5.3 label and a QR code linking to the GitHub project.",
   splashCaption: "FlightDeck 1.5.3 · Startup screen",
   storageAlt: "The Storage settings page with Map storage set to Automatic.",
@@ -78,6 +80,7 @@ document.documentElement.lang = lang;
 document.title = "FlightDeck · " + t.title;
 document.querySelector('a[hreflang="' + lang + '"]').setAttribute("aria-current", "page");
 if (lang === "en") {
+  document.querySelector("#menu-guide").href = "./docs/menu/en.html";
   for (const element of document.querySelectorAll("[data-t]")) element.textContent = en[element.dataset.t];
   for (const image of document.querySelectorAll("[data-alt]")) image.alt = en[image.dataset.alt];
   for (const image of document.querySelectorAll("[data-en-src]")) image.src = image.dataset.enSrc;

@@ -12,6 +12,8 @@ See which town an aircraft is flying over. FlightDeck turns the 320 × 240 displ
 
 ![The FlightDeck 1.5.3 startup screen with its version number and a QR code linking to the GitHub project.](docs/images/v153-splash.png)
 
+**[Menu map and features](https://janix12.github.io/T-Deck-FlightDeck/docs/menu/en.html)** · [Full-size v1.5.3 screen overview in Hungarian](https://janix12.github.io/T-Deck-FlightDeck/docs/images/flightdeck-v153-overview-hu.png)
+
 | Live traffic · 29 aircraft around Budapest | Aircraft list · DLH6CH selected |
 |:---:|:---:|
 | ![The Airspace title shows active Wi-Fi and a count of 29 aircraft, with aircraft icons on the map.](docs/images/wifi131-traffic-en.png) | ![Flight DLH6CH selected in the list of aircraft around Budapest.](docs/images/wifi131-list-en.png) |
@@ -166,6 +168,8 @@ The device reconnects after losing Wi-Fi. When the signal stays weak, it looks f
 | Change appearance | On the last Settings page, select a language, theme and sleep delay. The default is 30 minutes. Enter **0** to disable sleep. A touch or key wakes the screen. |
 
 ## Build from source
+
+The menu guide reads page names, menu order, setting groups and labels from the firmware. When a feature changes, update its descriptions in `tools/menu_guide.py` and run `python tools/menu_guide.py`. Release preparation regenerates both languages, and GitHub checks them on pushes and pull requests. The poster is a versioned snapshot. When a screen changes, refresh its privacy-reviewed capture and the list in `tools/screen_poster.py`, then run that script with Pillow installed.
 
 Install Git for Windows and open PowerShell in the project folder. The first command downloads Arduino CLI, ESP32 Arduino core 2.0.17, the pinned LilyGO drivers and the sensor libraries. The second command rebuilds with those tools already installed.
 

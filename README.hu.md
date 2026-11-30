@@ -12,6 +12,8 @@ Nézd meg, melyik település fölött jár egy repülő. A FlightDeck a LilyGO 
 
 ![A FlightDeck 1.5.3 indítóképernyője a verziószámmal és a projekt GitHub-oldalára vezető QR-kóddal.](docs/images/v153-splash.png)
 
+**[Menütérkép és funkciólista](https://janix12.github.io/T-Deck-FlightDeck/docs/menu/hu.html)** · [Az 1.5.3 összes képernyője egy nagyítható képen](https://janix12.github.io/T-Deck-FlightDeck/docs/images/flightdeck-v153-overview-hu.png)
+
 | Élő forgalom · 29 gép Budapest körül | Repülőlista · DLH6CH kiválasztva |
 |:---:|:---:|
 | ![A Légtér cím mellett az aktív Wi-Fi jele és a 29-es gépszám, a térképen repülőikonok látszanak.](docs/images/wifi131-traffic-hu.png) | ![A budapesti forgalomból kiválasztott DLH6CH járat a géplistában.](docs/images/wifi131-list-hu.png) |
@@ -166,6 +168,8 @@ Wi-Fi-szakadáskor a készülék újracsatlakozik. Tartósan gyenge jelnél azon
 | Billentyűvilágítás | Régebbi billentyűzeten tartsd lenyomva az **ALT** gombot, és nyomd meg a **B**-t a fény be- vagy kikapcsolásához. Ezeken a modelleken a fény pihenőben is bekapcsolva maradhat. Az újabb vezérlők fényereje a **Beállítások → Billentyűfény (%)** mezőben állítható. |
 
 ## Fordítás forrásból
+
+A menütérkép a firmware főmenüjéből, a lapcímekből és a beállítások sorrendjéből épül fel. Új funkció vagy megváltozott működés esetén a kétnyelvű magyarázatot a `tools/menu_guide.py` fájlban módosítsd, majd futtasd a `py tools/menu_guide.py` parancsot. A kiadás-előkészítés újragenerálja a térképet, a GitHub pedig minden beküldésnél ellenőrzi az egyezést. A képernyőtabló verzióhoz kötött. Új felületnél a személyes adatoktól megtisztított képeket és a `tools/screen_poster.py` képlistáját frissítsd. A tablót ez a szkript készíti el Pillow-val.
 
 Telepítsd a Git for Windows programot, majd nyisd meg a PowerShellt a projekt mappájában. Az első parancs letölti az Arduino CLI-t, az ESP32 Arduino 2.0.17-es csomagját, a rögzített LilyGO-meghajtókat és az érzékelőkönyvtárakat. Később elég a második parancs.
 

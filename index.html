@@ -29,6 +29,7 @@
       <details><summary data-t="mapTitle">Hogyan kerül a térkép az SD-re, és hogyan frissül?</summary><p data-t="mapFirst">Friss USB-telepítés után válaszd a Letöltés gombot. A FlightDeck Wi-Fi-n a belső tárra tölti az 5,84 MB-os térképet, SD nélkül is. Ha előbb a Wi-Fi-t állítanád be, válaszd a Később gombot.</p><p data-t="mapCopy">Beállítások → Tárhely → Térkép tárhelye. Automatikus módban helyezz be egy írható microSD-t a bekapcsolt készülékbe. A T-Deck a belső példányt internet nélkül átmásolja, visszaolvassa, majd ellenőrzi az SHA-256-ot. Az 1.5.2-es verzióban másolás és szabadhelymérés közben is válthatsz lapot. Csak egyezés után használja a /WORLD.FDM fájlt. Ha kiveszed a kártyát, visszatér az érvényes belső példányhoz.</p><p data-t="mapModes">Belső módban a térkép olvasása másolás után is a belső tárból folytatódik. SD módban a letöltés elsődleges célja a kártya. Régebbi készüléken a Wi-Fi-s frissítés megtartja a partíciókat. Ha a régi adatpartíciót más adatok foglalják, használj írható SD-t.</p><p data-t="mapCheck">Induláskor, majd 24 óránként a készülék lekéri a GitHubról a kis verziófájlt. Naprakész térképnél ezzel végez. Új kiadásnál automatikusan letölti a csomagot, és aktiválás előtt SHA-256-tal ellenőrzi a tárolt fájlt. Sérülés vagy megszakadt letöltés után újrapróbálja, amikor van Wi-Fi és szinkronizált az óra.</p></details>
       <div id="feedback" aria-live="polite" role="status"><span id="status"></span> <span id="percent"></span></div>
       <progress hidden id="progress" max="100" value="0" aria-label="USB"></progress>
+      <p><a id="menu-guide" href="./docs/menu/hu.html" data-t="menuGuide">Menütérkép és funkciólista</a> · <a href="./docs/images/flightdeck-v153-overview-hu.png" data-t="screenPoster">Nagy képernyőtabló</a></p>
       <noscript>A telepítéshez engedélyezd a JavaScriptet. / Enable JavaScript to install via USB.</noscript>
     </section>
     <aside>
@@ -103,6 +104,6 @@
       <a id="manual" class="manual" href="https://github.com/janix12/T-Deck-FlightDeck/releases/latest" data-t="manual">Firmware letöltése és kézi telepítés ↗</a>
     </aside>
   </main>
-  <script type="module" src="./web-installer/installer.js?v=screens153"></script>
+  <script type="module" src="./web-installer/installer.js?v=menu153"></script>
 </body>
 </html>
