@@ -40,8 +40,10 @@ static void discard(Entry &item){
 }
 static bool readAt(uint32_t start,void *dest,size_t size){
   if(flash)return esp_partition_read(flash,flashBase(flash)+start,dest,size)==ESP_OK;
-  FsFile file=card.open(filename,O_RDONLY);
-  return file && file.seekSet(start) && file.read(dest,size)==int(size);
+  return storageIO::run("map-section",[&]{
+    FsFile file=card.open(filename,O_RDONLY);
+    return file && file.seekSet(start) && file.read(dest,size)==int(size);
+  },true);
 }
 static bool loadIndex(size_t available,bool exact){
   struct Header {char magic[4];uint32_t length,count,crc;} header;
@@ -56,7 +58,9 @@ static bool loadIndex(size_t available,bool exact){
   if(ok)offsets=index;else free(index);
   return ok;
 }
+static int pendingTiles[16],pendingCount;
 static void clear(){
+  pendingCount=0;
   for(auto &item:cache)discard(item);
   free(offsets);offsets=nullptr;flash=nullptr;nearest[0]=urban[0]=0;
 }
@@ -162,9 +166,7 @@ static MapHeader *readSection(int key,size_t &allocated){
   }
   free(packed);return map;
 }
-static const MapHeader *tile(int key){
-  if(!offsets || offsets[key]==offsets[key+1])return nullptr;
-  for(auto &item:cache)if(item.key==key){item.use=++tick;return item.map;}
+static const MapHeader *cacheTile(int key){
   size_t bytes=0;
   MapHeader *map=readSection(key,bytes);
   if(map){
@@ -178,6 +180,22 @@ static const MapHeader *tile(int key){
   Entry &item=oldest();discard(item);
   item.key=key;item.use=++tick;item.map=map;item.size=map?bytes:0;cacheBytes+=item.size;
   return map;
+}
+// Painting and location lookups may run while the storage worker is busy.
+static const MapHeader *tile(int key){
+  if(!offsets || offsets[key]==offsets[key+1])return nullptr;
+  for(auto &item:cache)if(item.key==key){item.use=++tick;return item.map;}
+  if(flash)return cacheTile(key);
+  for(int i=0;i<pendingCount;++i)if(pendingTiles[i]==key)return nullptr;
+  if(pendingCount<16)pendingTiles[pendingCount++]=key;
+  return nullptr;
+}
+static void serviceTile(){
+  if(!pendingCount || !sdOK || !offsets || flash)return;
+  int key=pendingTiles[0];
+  cacheTile(key); // Keep it in the queue until its read completes.
+  --pendingCount;
+  memmove(pendingTiles,pendingTiles+1,pendingCount*sizeof(int));
 }
 template<class Visit> static void visit(float lon,float lat,float dx,float dy,int step,Visit fn){
   if(!offsets || !isfinite(lon) || !isfinite(lat))return;

@@ -38,7 +38,7 @@ static void benchStart(){
     regByte(0x77,0xd0),sensor=="BMP280"?bmp.readTemperature():NAN,sensor=="BMP280"?bmp.readPressure()/100.f:NAN,
     ahtOK,ahtTemp,ahtRH,voltage,busList.c_str());
   Serial.printf("BENCH links WiFi=%d RSSI=%d epoch=%ld API=%d GNSSbaud=%d loraInit=%d loraRSSI=%.1f micInit=%d speakerInit=%d\n",
-    WiFi.status(),WiFi.RSSI(),(long)time(nullptr),apiCode,activeRate,radioOK,radioOK?radio.getRSSI(false):NAN,micOK,speakerOK);
+    WiFi.status(),WiFi.RSSI(),(long)time(nullptr),apiCode,activeRate,radioOK,radioOK && !storageIO::active?radio.getRSSI(false):NAN,micOK,speakerOK);
   beep();dirty=true;
 }
 static void benchInput(){
@@ -67,5 +67,5 @@ static void benchScreen(){
   drawBatteryIcon(131,184,100,false);
   drawBatteryIcon(177,184,-1,true);
   label(10,206,tr("A teszt automatikusan kilép.","The test ends automatically."),muted);
-  screen.pushSprite(0,0);
+  presentScreen();
 }

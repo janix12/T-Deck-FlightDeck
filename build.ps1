@@ -42,7 +42,7 @@ if ($Setup) {
 }
 if ((git -C $vendor rev-parse HEAD) -ne $revision) { throw 'A LilyGO driververzio elter a rogzitett valtozattol.' }
 $fqbn = 'esp32:esp32:esp32s3:FlashSize=16M,PSRAM=opi,USBMode=hwcdc,CDCOnBoot=cdc,PartitionScheme=app3M_fat9M_16MB'
-& $cli compile --jobs 6 --fqbn $fqbn --build-property "compiler.S.extra_flags=-Wa,-I$PSScriptRoot/maps" --libraries "$vendor\lib" --build-path "$PSScriptRoot\.tools\build" --output-dir "$PSScriptRoot\firmware" FlightDeck
+& $cli compile --jobs 6 --fqbn $fqbn --build-property "compiler.S.extra_flags=-Wa,-I$PSScriptRoot/maps,-I$PSScriptRoot/FlightDeck" --libraries "$vendor\lib" --build-path "$PSScriptRoot\.tools\build" --output-dir "$PSScriptRoot\firmware" FlightDeck
 Check-Result
 $esptool = "$env:ARDUINO_DIRECTORIES_DATA\packages\esp32\tools\esptool_py\4.5.1\esptool.exe"
 $ota = "$env:ARDUINO_DIRECTORIES_DATA\packages\esp32\hardware\esp32\2.0.17\tools\partitions\boot_app0.bin"

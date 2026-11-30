@@ -15,9 +15,18 @@
 #include <driver/i2s.h>
 #include <es7210.h>
 #include "board.h"
+#include "storage_io.h"
 
 static TFT_eSPI panel;
 static TFT_eSprite screen(&panel);
+#include "splash.h"
+static void presentScreen(){
+  if(!storageIO::bus || xSemaphoreTake(storageIO::bus,pdMS_TO_TICKS(8))==pdTRUE){
+    screen.pushSprite(0,0);
+    if(storageIO::bus)xSemaphoreGive(storageIO::bus);
+    storageIO::framePending=false;
+  }else storageIO::framePending=true;
+}
 class TouchPanel : public TouchDrvGT911 {
 public:
   // A quiet GT911 between reports is still the same gesture. Only a ready
@@ -50,7 +59,6 @@ static uint32_t cardMiB,volumeMiB;
 static uint64_t volumeBytes;
 static int64_t sdFreeBytes=-1;
 static bool storageNeedsScan;
-static uint32_t lastStorageProbe;
 static bool ahtPresent,ahtOK;
 static uint32_t ahtStarted;
 static float ahtTemp=NAN,ahtRH=NAN;
@@ -197,7 +205,7 @@ static void sampleInputs() {
       for(size_t i=0;i<n/2;i++) micPeak=max(micPeak,abs(int(buf[i])));
     }
   }
-  if(radioOK && digitalRead(RADIO_DIO1_PIN)) {
+  if(!storageIO::active && radioOK && digitalRead(RADIO_DIO1_PIN)) {
     uint8_t data[255];
     if(radio.readData(data,0)==RADIOLIB_ERR_NONE) ++radioPackets;
     radio.startReceive();
@@ -271,26 +279,36 @@ static bool cardResponds(){
   digitalWrite(BOARD_SDCARD_CS,HIGH);SPI.transfer(0xff);SPI.endTransaction();
   return reply==1;
 }
+static uint8_t lastSdError,lastSdErrorData;
+static bool retryCard,verifyRequested;
 static void mountCard(){
-  digitalWrite(BOARD_TFT_CS,HIGH); digitalWrite(RADIO_CS_PIN,HIGH); digitalWrite(BOARD_SDCARD_CS,HIGH);
-  bool ready=card.cardBegin(SdSpiConfig(BOARD_SDCARD_CS,SHARED_SPI,800000,&SPI));
-  cardMiB=ready?card.card()->sectorCount()/2048:0;
-  sdOK=ready && card.volumeBegin();
-  haveMountedCid=sdOK && card.card()->readCID(&mountedCid);
+  const bool ready=storageIO::run("card-init",[]{
+    return card.cardBegin(SdSpiConfig(BOARD_SDCARD_CS,SHARED_SPI,800000,&storageIO::spi));
+  });
+  uint32_t sectors=0;
+  sdOK=ready && storageIO::run("volume-mount",[&]{
+    sectors=card.card()->sectorCount();
+    return sectors && card.volumeBegin();
+  });
+  cardMiB=sectors/2048;
+  haveMountedCid=sdOK && storageIO::run("card-id",[]{return card.card()->readCID(&mountedCid);},true);
   volumeBytes=sdOK?uint64_t(card.clusterCount())*card.bytesPerCluster():0;
   volumeMiB=volumeBytes/(1024*1024);
-  sdFreeBytes=-1;storageNeedsScan=sdOK;lastStorageProbe=0;
+  lastSdError=card.sdErrorCode();lastSdErrorData=card.sdErrorData();
+  sdFreeBytes=-1;storageNeedsScan=sdOK;
+  Serial.printf("SD mounted=%d card_MiB=%u volume_MiB=%u error=%u/%u\n",
+                sdOK,cardMiB,volumeMiB,lastSdError,lastSdErrorData);
 }
 static void sampleStorage(){
-  if(!sdOK){sdFreeBytes=-1;return;}
-  if(!storageNeedsScan && millis()-lastStorageProbe<10000)return;
-  lastStorageProbe=millis();
-  cid_t id;
-  if(!card.card()->readCID(&id)){sdFreeBytes=-1;storageNeedsScan=false;return;}
-  if(!storageNeedsScan && sdFreeBytes>=0)return;
-  int32_t clusters=card.freeClusterCount();
-  sdFreeBytes=clusters>=0 && uint32_t(clusters)<=card.clusterCount()?
-    int64_t(clusters)*card.bytesPerCluster():-1;
+  if(!sdOK || !storageNeedsScan)return;
+  int32_t clusters=-1;
+  // Calling SdBase::freeClusterCount() temporarily enables dedicated SPI.
+  // Use the volume method so each physical read releases the LCD bus.
+  bool ok=storageIO::run("free-space",[&]{
+    clusters=card.FsVolume::freeClusterCount();
+    return clusters>=0 && uint32_t(clusters)<=card.clusterCount();
+  });
+  sdFreeBytes=ok?int64_t(clusters)*card.bytesPerCluster():-1;
   storageNeedsScan=false;
 }
 static void loadMap(bool retry=false);
@@ -300,12 +318,10 @@ static void startBoard(int light) {
   for(int pin:ballPins) pinMode(pin,INPUT_PULLUP);
   pinMode(BOARD_SPI_MISO,INPUT_PULLUP); SPI.begin(BOARD_SPI_SCK,BOARD_SPI_MISO,BOARD_SPI_MOSI);
   // Switch the card into SPI mode before the display starts sending commands.
-  mountCard();
-  loadMap();
+  cardResponds(); // Bounded CMD0 only; filesystem work starts after setup.
   panel.begin(); panel.setRotation(1); panel.fillScreen(TFT_BLACK);
   pinMode(BOARD_BL_PIN,OUTPUT); backlight(light);
-  panel.setTextColor(TFT_WHITE); panel.drawString("FlightDeck indul...",12,12,2);
-  screen.setColorDepth(16); screen.createSprite(320,240);
+  screen.setColorDepth(16); screen.createSprite(320,240);showSplash();
   Wire.begin(BOARD_I2C_SDA,BOARD_I2C_SCL); Wire.setTimeOut(25);
   detectSensors(); kbOK=responds(0x55);
   touch.setPins(-1,BOARD_TOUCH_INT); touchOK=touch.begin(Wire);

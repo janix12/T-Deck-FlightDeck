@@ -527,11 +527,13 @@ static void drawWifiIcon(int x,int y,WifiLink state){
   }
 }
 static void render(){
+  if(splashUntil && !due(millis(),splashUntil))return;
+  splashUntil=0;
   if(bench.active){benchScreen();return;}
   if(sleeping){
     screen.fillSprite(TFT_BLACK);int drift=(millis()/60000)%5;
     label(62+drift*7,78+drift*5,clockText(),muted,6);
-    screen.pushSprite(0,0);return;
+    presentScreen();return;
   }
   screen.fillSprite(bg);
   if(page==0)radar();
@@ -564,7 +566,7 @@ static void render(){
     }
   }
   if(mapPrompt || mapUpdate::showProgress)mapUpdate::dialog();
-  screen.pushSprite(0,0);
+  presentScreen();
 }
 static void moveBy(int step){
   if(mapPrompt){mapUpdate::later=!mapUpdate::later;dirty=true;return;}
@@ -676,7 +678,7 @@ static void key(int c){
   else if(c==13 || c==10) activate();
   else if(page==1 && hardwareDetails && (c==27 || c=='f'))instrumentAction(0);
   else if(page==1 && (c=='b'||c=='B')) beep();
-  else if(page==1 && (c=='r'||c=='R') && !mapBusy) {mapUpdate::sdFailed=false;mountCard();loadMap(true);}
+  else if(page==1 && (c=='r'||c=='R') && !mapBusy) retryCard=true;
 }
 static void ballEvent(int pin,bool high){
   static uint32_t ignoreUntil,clickAt;
@@ -872,36 +874,46 @@ static void handleTraffic(){
 static void logEnvironment(){
   if(mapBusy || !sdOK || sdWriteFailed || cfg[LOGGING]!="1" || millis()-lastLog<60000) return;
   lastLog=millis();
-  FsFile f=card.open("/flightdeck-env.csv",O_WRONLY|O_CREAT|O_APPEND);
-  if(!f){Serial.println("SD naplo megnyitasi hiba");sdOK=false;return;}
-  auto before=f.fileSize();
-  if(!before) f.println("epoch,uptime_s,temperature_C,pressure_hPa,humidity_pct,battery_V");
-  f.printf("%ld,%lu,%.2f,%.2f,%.2f,%.3f\n",(long)time(nullptr),millis()/1000,temperature,pressure,humidity,voltage);
-  bool ok=!f.getWriteError();
-  auto clusterBytes=card.bytesPerCluster();
-  if(clusterBytes && (before+clusterBytes-1)/clusterBytes!=(f.fileSize()+clusterBytes-1)/clusterBytes)storageNeedsScan=true;
-  if(!f.close() || !ok){sdOK=false;Serial.println("SD naplo irasi hiba");}
+  char line[160];
+  snprintf(line,sizeof(line),"%ld,%lu,%.2f,%.2f,%.2f,%.3f",(long)time(nullptr),millis()/1000,temperature,pressure,humidity,voltage);
+  bool grew=false;
+  bool ok=storageIO::run("environment-log",[&]{
+    FsFile f=card.open("/flightdeck-env.csv",O_WRONLY|O_CREAT|O_APPEND);
+    if(!f)return false;
+    auto before=f.fileSize();
+    if(!before)f.println("epoch,uptime_s,temperature_C,pressure_hPa,humidity_pct,battery_V");
+    f.println(line);
+    auto bytes=card.bytesPerCluster();
+    grew=bytes && (before+bytes-1)/bytes!=(f.fileSize()+bytes-1)/bytes;
+    bool written=!f.getWriteError();return f.close() && written;
+  });
+  if(grew)storageNeedsScan=true;
+  if(!ok){sdOK=false;Serial.println("SD naplo irasi hiba");}
 }
 // Optional USB write test. Exclusive creation protects existing card files.
 static void verifyCardWrite(){
-  if(!sdOK){Serial.println("SDTEST no volume");return;}
+  if(!sdOK || !haveMountedCid){Serial.println("SDTEST no volume");return;}
   const char *path="/FDVERIFY.TMP";
-  FsFile f=card.open(path,O_CREAT|O_EXCL|O_RDWR);
-  if(!f){Serial.println("SDTEST create failed or test file already exists");return;}
+  cid_t original=mountedCid;
   uint8_t sample[512],copy[512];
-  uint32_t seed=esp_random();
-  for(uint8_t &b:sample){seed=1664525u*seed+1013904223u;b=seed>>24;}
-  bool ok=f.write(sample,sizeof(sample))==sizeof(sample);
-  bool closed=f.close();
+  esp_fill_random(sample,sizeof(sample));
+  bool created=false,written=false,closed=false;
+  storageIO::run("test-write",[&]{
+    FsFile f=card.open(path,O_CREAT|O_EXCL|O_RDWR);
+    if(!f)return false;
+    created=true;written=f.write(sample,sizeof(sample))==sizeof(sample);closed=f.close();
+    return written && closed;
+  });
+  if(!created){Serial.println("SDTEST create failed or test file already exists");return;}
   mountCard();
-  FsFile readback;
-  if(sdOK)readback=card.open(path,O_RDONLY);
-  bool match=readback && readback.fileSize()==sizeof(sample) &&
-    readback.read(copy,sizeof(copy))==int(sizeof(copy)) && !memcmp(copy,sample,sizeof(copy));
-  readback.close();
-  bool removed=sdOK && card.remove(path);
-  sdWriteFailed=!(ok && closed && match);
-  Serial.printf("SDTEST write=%d close=%d remount=%d verified=%u removed=%d\n",ok,closed,sdOK,match?512u:0u,removed);
+  bool same=sdOK && haveMountedCid && !memcmp(&original,&mountedCid,sizeof(original));
+  bool match=same && storageIO::run("test-readback",[&]{
+    FsFile f=card.open(path,O_RDONLY);
+    return f && f.fileSize()==sizeof(sample) && f.read(copy,sizeof(copy))==sizeof(copy) && !memcmp(copy,sample,sizeof(copy));
+  });
+  bool removed=same && storageIO::run("test-cleanup",[&]{return card.remove(path);});
+  sdWriteFailed=!(written && closed && match);
+  Serial.printf("SDTEST write=%d close=%d remount=%d verified=%u removed=%d\n",written,closed,same,match?512u:0u,removed);
 }
 static void status(){
   if(page==1){
@@ -933,7 +945,7 @@ static void status(){
   if(unknownBarometer.length() && sensor=="--") Serial.println(unknownBarometer);
   Serial.printf("FlightDeck I2C=[%s] baro=%s AHT=%d sht=%d temp=%.2f hPa=%.2f RH=%.1f GPS_RX=%s baud=%d crc=%lu fix=%d sat=%lu SD_MB=%u volume_MiB=%u FS=%d SDerr=%d/%d BAT=%.3f touch=%d kb=%d lora=%d mic=%d peak=%d spk=%d psram=%u wifi=%d api=%d planes=%d\n",
     busList.c_str(),sensor.c_str(),ahtOK,shtOK,temperature,pressure,humidity,cfg[GPS_PIN].c_str(),activeRate,gps.passedChecksum(),hasFix(),gps.satellites.value(),
-    cardMiB,volumeMiB,sdOK,card.sdErrorCode(),card.sdErrorData(),voltage,touchOK,kbOK,radioOK,micOK,micPeak,speakerOK,ESP.getPsramSize(),int(WiFi.status()),apiCode,traffic.total);
+    cardMiB,volumeMiB,sdOK,lastSdError,lastSdErrorData,voltage,touchOK,kbOK,radioOK,micOK,micPeak,speakerOK,ESP.getPsramSize(),int(WiFi.status()),apiCode,traffic.total);
 }
 void setup(){
   Serial.begin(115200);
@@ -967,17 +979,19 @@ void setup(){
   requests=xQueueCreate(1,sizeof(TrafficRequest)); results=xQueueCreate(1,sizeof(Traffic));
   xTaskCreatePinnedToCore(trafficWorker,"adsb",14336,nullptr,1,nullptr,0);
   if(!cfg[SSID].length()) page=2;
-  render();
+  storageIO::ready=storageIO::start();
+  if(!storageIO::ready)Serial.println("SD worker unavailable");
   esp_ota_img_states_t runningState;
   if(esp_ota_get_state_partition(esp_ota_get_running_partition(),&runningState)==ESP_OK &&
      runningState==ESP_OTA_IMG_PENDING_VERIFY)esp_ota_mark_app_valid_cancel_rollback();
 }
-void loop(){
+static void serviceInterface(){
   static uint32_t lastInput,lastFrame,lastSample,lastStatus;
   uint32_t now=millis();
   if(now-lastInput>=28){lastInput=now; if(bench.active)benchInput();else input();}
   if(menuOpen && millis()-lastActivity>=60000UL){menuOpen=false;dirty=true;}
-  mapUpdate::tick();otaTick();readGps(); readAht(); weatherTick(); handleTraffic(); networkProbe();
+  if(storageIO::framePending)presentScreen();
+  otaTick();readGps(); readAht(); weatherTick(); handleTraffic(); networkProbe();
   if(!bench.active && !sleeping && cfg[SAVER].toInt()>0 && millis()-lastActivity>=60000UL*cfg[SAVER].toInt())startSaver();
   if(now-lastSample>=1500){lastSample=now; sampleEnvironment(); sampleInputs();}
   static WifiLink lastDrawnLink=WifiLink::offline;
@@ -989,7 +1003,7 @@ void loop(){
       if(c=='X') benchStart();
       if(c=='Y') benchReport();
       if(c=='E' && bench.active){benchReport();bench.active=false;dirty=true;}
-      if(c=='V' && !mapBusy) verifyCardWrite();
+      if(c=='V' && !mapBusy) verifyRequested=true;
       if(c=='@'){
         char coords[48];size_t n=Serial.readBytesUntil('\n',coords,sizeof(coords)-1);coords[n]=0;
         Plane p{};bool inside;float distance;
@@ -1018,5 +1032,21 @@ void loop(){
     if(!associated)network();
     else if(millis()-associatedAt>90000){WiFi.disconnect(false,false);network();}
   }
-  logEnvironment(); delay(2);
+}
+void loop(){
+  static bool initial=true;
+  serviceInterface();
+  if(initial){
+    initial=false;
+    if(storageIO::ready && cardResponds())mountCard();
+    loadMap(false);
+  }
+  if(storageIO::ready && !mapBusy && retryCard){
+    retryCard=false;mountCard();mapUpdate::sdFailed=sdWriteFailed=false;loadMap(true);dirty=true;
+  }
+  mapUpdate::tick();
+  if(!mapBusy && verifyRequested){verifyRequested=false;verifyCardWrite();}
+  if(!mapBusy && sdOK && page==1 && storageNeedsScan){sampleStorage();dirty=true;}
+  world::serviceTile();
+  logEnvironment();delay(2);
 }

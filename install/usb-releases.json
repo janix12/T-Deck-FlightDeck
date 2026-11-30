@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.5.2",
+    "update": {
+      "sha256": "bea934078f343048b4fda1edf9b41073298180179acf2d1c2cf0413c9bed7c19",
+      "md5": "6a6653b6e65468d8131c32d3601eaa82"
+    },
+    "full": {
+      "sha256": "71307ec3320bc8ac544fc4c303e4713679d9c9f94d4c25c943d4c3b34d10c94a",
+      "md5": "033413b15bc7d30215e533e4d483db84"
+    }
+  },
+  {
     "version": "1.5.1",
     "update": {
       "sha256": "9653fff914157c67c7950fbf7c0aaa2ea839368fea9fff10fc90c3b1f37c8f30",
@@ -52,17 +63,6 @@
     "full": {
       "sha256": "867caaf844886e2ec435e41b7121690fbc024c647ce193c802bb1b0b923fd856",
       "md5": "2dcad6710836e1e8fb9d459ba09cbff5"
-    }
-  },
-  {
-    "version": "1.3.2",
-    "update": {
-      "sha256": "f4d3db68ca954bf65b84148f343cd682cf9fbc5550b77439bc226aa63191fc52",
-      "md5": "99ba2c31a994fd9f21c1473ff52573ae"
-    },
-    "full": {
-      "sha256": "3d3dd7356e5cbf4f953d168c92c2796bb2e9cf3998509a74bbc01bf70e493e1f",
-      "md5": "ffe6cb39e11b10078caabc634a2f623c"
     }
   },
   {

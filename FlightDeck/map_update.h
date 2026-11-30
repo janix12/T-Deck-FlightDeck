@@ -12,6 +12,8 @@ static unsigned failures;
 static int lastError;
 static const esp_partition_t *copySource;
 static FsFile sdSource;
+static size_t verified;
+static bool localCopyActive,verifyingCopy;
 static cid_t transferCid;
 static bool transferHasCid;
 static constexpr char temp[]="/WORLD.PRT",backup[]="/WORLD.BAK";
@@ -81,18 +83,24 @@ static bool sdStage(){
   if(!sdOK || sdFailed)return false;
   // A successful write alone is insufficient on cards that silently lose sectors.
   uint32_t sample[8],copy[8];for(auto &v:sample)v=esp_random();
-  stage=card.open(temp,O_RDWR|O_CREAT|O_TRUNC);
-  bool ok=stage && stage.write(sample,sizeof(sample))==sizeof(sample) && stage.sync();
-  stage.close();
+  cid_t original=mountedCid;
+  bool ok=haveMountedCid && storageIO::run("probe-write",[&]{
+    stage=card.open(temp,O_RDWR|O_CREAT|O_TRUNC);
+    bool saved=stage && stage.write(sample,sizeof(sample))==sizeof(sample) && stage.sync();
+    return stage.close() && saved;
+  });
   if(ok){
     mountCard();
-    stage=card.open(temp,O_RDONLY);
-    ok=sdOK && stage && stage.read(copy,sizeof(copy))==sizeof(copy) && !memcmp(copy,sample,sizeof(copy));
-    stage.close();
+    ok=sdOK && haveMountedCid && !memcmp(&original,&mountedCid,sizeof(original)) &&
+      storageIO::run("probe-readback",[&]{
+        FsFile probe=card.open(temp,O_RDONLY);
+        if(!probe || probe.read(copy,sizeof(copy))!=sizeof(copy) || memcmp(copy,sample,sizeof(copy)))return false;
+        probe.close();stage=card.open(temp,O_RDWR|O_TRUNC);
+        return bool(stage);
+      });
   }
-  if(ok)stage=card.open(temp,O_RDWR|O_TRUNC);
-  if(ok && stage){transferHasCid=haveMountedCid;transferCid=mountedCid;}
-  sdFailed=!ok || !stage;return !sdFailed;
+  if(ok){transferHasCid=true;transferCid=original;}
+  sdFailed=!ok;return ok;
 }
 static bool begin(const MapRecord &r){
   offer=r;written=erased=0;
@@ -113,15 +121,21 @@ static bool writeBlock(const uint8_t *p,size_t n){
     if(end>erased && esp_partition_erase_range(part,world::flashBase(part)+erased,end-erased)!=ESP_OK)return false;
     erased=end;
     if(esp_partition_write(part,world::flashBase(part)+written,p,n)!=ESP_OK)return false;
-  }else if(stage.write(p,n)!=n){sdFailed=true;return false;}
-  written+=n;return true;
+  }else if(!storageIO::run("map-write",[&]{return stage.write(p,n)==n;},true)){sdFailed=true;return false;}
+  written+=n;
+  if(written==n || written/(256*1024)!=(written-n)/(256*1024) || written==offer.size)
+    Serial.printf("Map write bytes=%u/%u\n",unsigned(written),unsigned(offer.size));
+  return true;
 }
 static bool reopenStage(FsFile &file){
-  bool flushed=stage.sync();stage.close();if(!flushed)return false;
+  if(!storageIO::run("map-flush",[]{
+    bool flushed=stage.sync();return stage.close() && flushed;
+  }))return false;
   mountCard();
   if(!sdOK || (transferHasCid && (!haveMountedCid || memcmp(&mountedCid,&transferCid,sizeof(cid_t)))))return false;
-  file=card.open(temp,O_RDONLY);
-  return file && file.fileSize()==offer.size;
+  return storageIO::run("map-reopen",[&]{
+    file=card.open(temp,O_RDONLY);return file && file.fileSize()==offer.size;
+  });
 }
 static bool commit(bool sdVerified=false){
   if(written!=offer.size)return false;
@@ -129,15 +143,16 @@ static bool commit(bool sdVerified=false){
   if(!flashTarget){
     if(!sdVerified){
       FsFile f;
-      if(!reopenStage(f) || !mapHash(&f,nullptr,offer)){sdFailed=true;return false;}
+      if(!reopenStage(f) || !storageIO::run("map-verify",[&]{return mapHash(&f,nullptr,offer);})){sdFailed=true;return false;}
       f.close();
     }
-    if(card.exists(backup) && card.exists(world::filename) && !card.remove(backup))return false;
-    if(card.exists(world::filename) && !card.rename(world::filename,backup))return false;
-    if(!card.rename(temp,world::filename)){
+    if(!storageIO::run("map-install",[]{
+      if(card.exists(backup) && card.exists(world::filename) && !card.remove(backup))return false;
+      if(card.exists(world::filename) && !card.rename(world::filename,backup))return false;
+      if(card.rename(temp,world::filename))return true;
       if(card.exists(backup))card.rename(backup,world::filename);
       return false;
-    }
+    }))return false;
   }else if(!mapHash(nullptr,part,offer))return false;
   bool keepInternal=!flashTarget && mapStorage==MapStorage::internal && world::flash &&
                     !strcmp(offer.sha,installedRecord.sha);
@@ -148,26 +163,25 @@ static bool commit(bool sdVerified=false){
   }
   if(mapPrefs.putBytes("record",&offer,sizeof(offer))!=sizeof(offer))return false;
   mapPrefs.remove("pending");
-  if(!flashTarget && card.exists(backup))card.remove(backup);
+  if(!flashTarget)storageIO::run("map-cleanup",[]{return !card.exists(backup) || card.remove(backup);});
   if(!flashTarget)storageNeedsScan=true;
   return true;
 }
 static void copyLocalMap(){
   static FsFile readback;
   static mbedtls_sha256_context digest;
-  static size_t verified;
   if(copyToInternal && !mapBusy){
     copyToInternal=false;
-    sdSource=card.open(world::filename,O_RDONLY);
-    if(!sdSource)return;
+    if(!storageIO::run("map-source",[]{sdSource=card.open(world::filename,O_RDONLY);return bool(sdSource);}))return;
     offer=installedRecord;written=erased=0;flashTarget=true;
     if(mapPrefs.putBytes("pending",&offer,sizeof(offer))!=sizeof(offer)){sdSource.close();return;}
-    mapBusy=true;
+    localCopyActive=mapBusy=true;
   }
   if(checkSdCopy && !mapBusy){
     checkSdCopy=false;sdFailed=false;
     if(!world::flash || !sdStage())return;
-    copySource=world::flash;offer=installedRecord;written=0;flashTarget=false;mapBusy=true;
+    Serial.println("SD copy begin source=flash target=SD");
+    verifyingCopy=false;copySource=world::flash;offer=installedRecord;written=0;flashTarget=false;localCopyActive=mapBusy=true;
   }
   if(!copySource && !sdSource)return;
   static uint8_t block[4096];
@@ -175,23 +189,29 @@ static void copyLocalMap(){
   bool ok=true;
   if(written<offer.size){
     ok=copySource?esp_partition_read(copySource,world::flashBase(copySource)+written,block,n)==ESP_OK:
-                  sdSource.read(block,n)==int(n);
+                  storageIO::run("map-read",[&]{return sdSource.read(block,n)==int(n);},true);
     ok=ok && writeBlock(block,n);
     if(ok && written<offer.size)return;
     if(ok && copySource){
       ok=reopenStage(readback);
-      if(ok){verified=0;mbedtls_sha256_init(&digest);mbedtls_sha256_starts_ret(&digest,0);return;}
+      if(ok){verifyingCopy=true;verified=0;mbedtls_sha256_init(&digest);mbedtls_sha256_starts_ret(&digest,0);return;}
     }
   }else if(copySource){
     size_t chunk=std::min(sizeof(block),size_t(offer.size-verified));
-    ok=readback.read(block,chunk)==int(chunk) && !mbedtls_sha256_update_ret(&digest,block,chunk);
-    if(ok){verified+=chunk;if(verified<offer.size)return;}
+    ok=storageIO::run("map-readback",[&]{return readback.read(block,chunk)==int(chunk);},true) && !mbedtls_sha256_update_ret(&digest,block,chunk);
+    if(ok){
+      verified+=chunk;
+      if(verified==chunk || verified/(256*1024)!=(verified-chunk)/(256*1024) || verified==offer.size)
+        Serial.printf("SD verify bytes=%u/%u\n",unsigned(verified),unsigned(offer.size));
+      if(verified<offer.size)return;
+    }
     ok=digestMatches(digest,offer) && ok;
   }
   readback.close();
   ok=ok && commit(copySource!=nullptr);
   Serial.printf("WorldCopy %s verified=%d\n",flashTarget?"flash":"SD",ok);
-  sdSource.close();stage.close();copySource=nullptr;mapBusy=false;sdFailed=!ok;
+  if(sdSource || stage)storageIO::run("map-close",[]{bool ok=sdSource.close();return stage.close() && ok;});
+  copySource=nullptr;localCopyActive=verifyingCopy=false;mapBusy=false;sdFailed=!ok;
   dirty=true;
 }
 static void pollStorage(){
@@ -202,7 +222,7 @@ static void pollStorage(){
   nextProbe=millis()+2500;
   if(sdOK){
     cid_t id;
-    if(card.card()->readCID(&id) && (!haveMountedCid || !memcmp(&id,&mountedCid,sizeof(id)))){
+    if(storageIO::run("card-presence",[&]{return card.card()->readCID(&id);},true) && (!haveMountedCid || !memcmp(&id,&mountedCid,sizeof(id)))){
       mountedCid=id;haveMountedCid=true;return;
     }
     sdOK=false;haveMountedCid=false;cardMiB=volumeMiB=volumeBytes=0;sdFreeBytes=-1;
@@ -210,12 +230,17 @@ static void pollStorage(){
     Serial.println("WorldCard removed");
   }else{
     if(world::offsets && !world::flash){loadMap(false);dirty=true;}
-    if(!cardResponds())return;
+    if(!storageIO::ready || !cardResponds())return;
     mountCard();
     if(!sdOK){nextProbe=millis()+10000;return;}
     sdFailed=sdWriteFailed=false;loadMap(false);dirty=true;
     Serial.println("WorldCard inserted");
   }
+}
+static String copyStatus(){
+  if(!localCopyActive || !offer.size)return String();
+  uint32_t pc=uint64_t(verifyingCopy?verified:written)*100/offer.size;
+  return String(verifyingCopy?tr("Ellenőrzés ","Verifying "):tr("Másolás ","Copying "))+pc+"%";
 }
 static void tick(){
   pollStorage();copyLocalMap();
@@ -228,7 +253,8 @@ static void tick(){
       case chunk:ok=writeBlock(m.data,m.length);break;
       case finish:ok=commit();break;
       case done:
-        stage.close();mapBusy=false;showProgress=false;lastError=m.error;
+        if(stage)storageIO::run("map-close",[]{return stage.close();});
+        mapBusy=false;showProgress=false;lastError=m.error;
         if(lastError){failures=std::min(5u,failures+1);mapNext=millis()+(30000UL<<(failures-1));if(!atlas)mapPrompt=true;}
         else{failures=0;mapNext=millis()+86400000UL;}
         Serial.printf("WorldSync rev=%u installed=%u bytes=%u error=%d\n",m.record.revision,installedRecord.revision,unsigned(written),lastError);

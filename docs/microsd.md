@@ -17,6 +17,8 @@
 
 **Térkép és szabad hely.** A jelenlegi `/WORLD.FDM` mérete 5 835 336 bájt. Frissítéskor az előző fájl mellett el kell férnie az új példánynak is. A jelenlegi csomaghoz legalább 6 MB szabad helyet hagyj, a naplózáshoz ezen felül számolj hellyel. A **Műszerek → microSD** a csatolt kötet szabad és teljes kapacitását mutatja. A firmware nem particionálja vagy formázza a kártyát.
 
+**Első behelyezés az 1.5.2-es verziótól.** Ha a belső tárhelyen már van térkép, a készülék az üres kártyára másolja, majd visszaolvassa és SHA-256-tal ellenőrzi. A Műszerek lapon követhető a másolás és az ellenőrzés százaléka. Közben, illetve a szabad hely mérése alatt is válthatsz lapot. Az USB-s soros napló 115200 baudon két másodpercenként jelzi a hosszan futó műveletet. A `step` a lépés neve, az `elapsed_ms` az eltelt idő, a `spi_bytes` a lépésben átvitt adatbájtok száma. Az `SD waiting` két mintavétel között változatlan bájtszámot, az `SD progress` adatmozgást jelez. A sikeres helyi másolást a `WorldCopy SD verified=1` sor zárja.
+
 **Mit próbáltunk ki?** A T-Deck egy 1906 MiB-os (1,86 GiB) FAT16-kötetet felismert. Ezen a kártyán az írás utáni visszaolvasás hibázott. A kötet felismerése önmagában nem igazol sikeres írást. Az 1,86 GiB a mért kötet mérete. A 4 GB körüli FAT32-korlát egyetlen fájl méretére vonatkozik. A táblázatban a kártyacsaládok szabványos tartományai szerepelnek.
 
 ## English
@@ -33,6 +35,8 @@
 **Partition layout.** FlightDeck tries the first MBR partition entry, then a filesystem starting directly at sector zero. A smaller first partition also works. Additional partitions do not contribute space. GPT, NTFS, ext4 and encrypted volumes are unsupported. The driver uses 512-byte logical sectors. For FAT16/FAT32 use the usual two FAT tables.
 
 **Map space.** The current `/WORLD.FDM` is 5,835,336 bytes. During updates, the new file must fit alongside the existing one. Keep at least 6 MB free for the current package, plus space for any logs. **Instruments → microSD** reports free and total space on the mounted volume. FlightDeck does not partition or format the card.
+
+**First insertion in v1.5.2 and later.** If a map is already installed internally, FlightDeck copies it to an empty card, reads it back and verifies its SHA-256 digest. Instruments shows the copy and verification percentages. You can switch pages during both the map transfer and the free-space scan. At 115200 baud the USB serial log reports long operations every two seconds. The `step` field names the operation, `elapsed_ms` gives its duration and `spi_bytes` counts payload bytes transferred during that operation. `SD waiting` means the byte count stayed the same between samples. `SD progress` means it increased. A successful local copy ends with `WorldCopy SD verified=1`.
 
 **Hardware test.** The T-Deck mounted a 1906 MiB (1.86 GiB) FAT16 volume. Write verification failed on that particular card. Mounting a volume alone does not establish that it retains writes. The measured volume was 1.86 GiB. FAT32's roughly 4 GB limit applies to a single file. The table lists the standard capacity classes.
 

@@ -18,7 +18,7 @@ static int instrumentFocus;
 static void instrumentAction(int action){
   if(hardwareDetails || action==0)hardwareDetails=!hardwareDetails;
   else if(action==1)beep();
-  else if(!mapBusy){mountCard();loadMap(true);}
+  else retryCard=true;
   dirty=true;
 }
 
@@ -67,14 +67,15 @@ static void usageGauge(int index,const char *title,int percent,const String &det
 
 static constexpr int hardwareButtonY=177,hardwareButtonHeight=24;
 
+namespace mapUpdate { static String copyStatus(); }
 static void storageRow(){
-  if(!mapBusy)sampleStorage();
   constexpr int x=5,y=152,w=310,h=22;
   screen.fillRoundRect(x,y,w,h,5,land);
   label(12,y+4,"microSD",ink);
   bool known=sdOK && sdFreeBytes>=0 && volumeBytes;
-  String value;
-  if(known){
+  String value=mapUpdate::copyStatus();
+  bool copying=value.length()!=0;
+  if(!copying && known){
     bool gib=volumeMiB>=10240;
     auto amount=[&](uint64_t bytes){
       String s=gib?String(double(bytes)/1073741824.,1):String(uint32_t(bytes/1048576));
@@ -82,12 +83,12 @@ static void storageRow(){
       return s;
     };
     value=String(tr("Szabad ","Free "))+amount(sdFreeBytes)+" / "+amount(volumeBytes)+(gib?" GiB":" MiB");
-  }else value=!cardMiB?tr("Nincs kártya","No card"):!sdOK?tr("Kötethiba","Volume error"):
+  }else if(!copying)value=!cardMiB?tr("Nincs kártya","No card"):!sdOK?tr("Kötethiba","Volume error"):
                storageNeedsScan?tr("Mérés...","Reading..."):tr("Olvasási hiba","Read error");
   int right=x+w-7,left=right-labelWidth(value,2);
   label(left,y+4,value,known?ink:muted);
   int bar=left-81;
-  if(known && bar>=14){
+  if(!copying && known && bar>=14){
     screen.fillRect(74,y+9,bar,4,grid);
     int fill=int((uint64_t(sdFreeBytes)*bar)/volumeBytes);
     if(fill)screen.fillRect(74,y+9,fill,4,mint);

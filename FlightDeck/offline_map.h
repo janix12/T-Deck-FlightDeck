@@ -51,8 +51,9 @@ static bool activateMap(const MapRecord &r,const esp_partition_t *part){
   closeAtlas();world::flash=part;
   if(!world::loadIndex(r.size,true)){closeAtlas();return false;}
   size_t size=0;
-  atlas=world::readSection(world::hungaryKey,size);
+  auto detail=world::readSection(world::hungaryKey,size);
   overviewAtlas=world::readSection(world::hungaryKey+1,size);
+  atlas=detail;
   if(!atlas || !overviewAtlas){closeAtlas();return false;}
   places=reinterpret_cast<const MapPlace*>(atlas+1);
   paths=reinterpret_cast<const MapPath*>(places+atlas->places);
@@ -63,7 +64,9 @@ static bool activateMap(const MapRecord &r,const esp_partition_t *part){
 static bool matchesInternal(const esp_partition_t *part,const MapRecord &record){
   char magic[4];
   return part && esp_partition_read(part,world::flashBase(part),magic,sizeof(magic))==ESP_OK &&
-         !memcmp(magic,"FDW2",4) && mapHash(nullptr,part,record);
+         !memcmp(magic,"FDW2",4) &&
+         (storageIO::ready?storageIO::run("flash-map-check",[&]{return mapHash(nullptr,part,record);}):
+                           mapHash(nullptr,part,record));
 }
 static void loadMap(bool retry){
   if(mapBusy)return;
@@ -89,11 +92,16 @@ static void loadMap(bool retry){
   closeAtlas();
   bool sdValid=false;
   if(sdOK){
-    if(!card.exists(world::filename) && card.exists("/WORLD.BAK"))card.rename("/WORLD.BAK",world::filename);
+    storageIO::run("map-directory",[]{
+      return card.exists(world::filename) || !card.exists("/WORLD.BAK") || card.rename("/WORLD.BAK",world::filename);
+    });
     for(const MapRecord *record:{&r,&pending}){
       if(!record->size)continue;
-      FsFile f=card.open(world::filename,O_RDONLY);
-      if(f && mapHash(&f,nullptr,*record)){f.close();if(activateMap(*record,nullptr)){sdValid=true;break;}}
+      bool valid=storageIO::run("map-check",[&]{
+        FsFile f=card.open(world::filename,O_RDONLY);
+        return f && mapHash(&f,nullptr,*record);
+      });
+      if(valid && activateMap(*record,nullptr)){sdValid=true;break;}
     }
   }
   if(internalEnabled && (!sdValid || mapStorage==MapStorage::internal)){

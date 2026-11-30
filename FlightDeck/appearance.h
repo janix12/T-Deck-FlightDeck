@@ -31,6 +31,7 @@ static int menuIndex;
 static uint32_t lastActivity;
 static bool interact(){
  lastActivity=millis();
+ if(splashUntil){splashUntil=0;dirty=true;}
  if(!sleeping)return true;
  sleeping=false;backlight(cfg[LIGHT].toInt());keyboardLight(cfg[KEY_LIGHT].toInt());dirty=true;return false;
 }
