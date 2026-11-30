@@ -4,6 +4,10 @@
 
 ## Magyar
 
+Az 1.5.4-es firmware a kártya csatolása előtt kirajzolja a főképernyőt. A másolás és a visszaolvasás százaléka az **Adatmásolás** ablakban látszik. Az **×** vagy az **F** elrejti az ablakot, a másolás a háttérben folytatódik. A Műszerek lapon a szabadhelymérés százaléka is követhető. A lap elhagyásakor a mérés szünetel, visszatéréskor folytatódik.
+
+![A T-Deck kijelzője másolás közben. A légtérkép fölött az Adatmásolás ablak 20%-ot mutat.](images/v154-sd-copy-hu.png)
+
 **Egyszerű választás egy 8, 16 vagy 32 GB-os microSDHC, egyetlen elsődleges MBR-partícióval, FAT32-re formázva a kártya teljes méretére.** A formázó alapértelmezett klasztermérete megfelelő. A formázás törli az adatokat.
 
 | Kártyacsalád | Névleges kártyaméret | Szokásos formátum és FlightDeck-támogatás |
@@ -22,6 +26,8 @@
 **Mit próbáltunk ki?** A T-Deck egy 1906 MiB-os (1,86 GiB) FAT16-kötetet felismert. Ezen a kártyán az írás utáni visszaolvasás hibázott. A kötet felismerése önmagában nem igazol sikeres írást. Az 1,86 GiB a mért kötet mérete. A 4 GB körüli FAT32-korlát egyetlen fájl méretére vonatkozik. A táblázatban a kártyacsaládok szabványos tartományai szerepelnek.
 
 ## English
+
+Version 1.5.4 displays the first interactive page before mounting the card. The **Copying data** window reports progress while copying and verifying the map. Tap **×** or press **F** to dismiss the window and continue copying in the background. Instruments also shows the percentage of the free-space scan. The scan pauses when you leave Instruments and resumes when you return.
 
 **For a straightforward setup, use an 8, 16 or 32 GB microSDHC card with one primary MBR partition formatted as FAT32 across the whole card.** Use the formatter's default cluster size. Formatting erases existing files.
 

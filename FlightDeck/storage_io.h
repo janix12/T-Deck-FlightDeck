@@ -8,7 +8,8 @@ namespace storageIO {
 struct Request { void (*invoke)(void*); void *context; };
 static QueueHandle_t queue;
 static SemaphoreHandle_t completed, bus;
-static bool active, framePending;
+static bool active;
+static std::atomic<bool> framePending{false};
 static std::atomic<uint32_t> payloadBytes{0};
 static void worker(void*){
   Request job;
@@ -22,7 +23,7 @@ static bool start(){
   completed=xSemaphoreCreateBinary();
   queue=xQueueCreate(1,sizeof(Request));
   return bus && completed && queue &&
-    xTaskCreatePinnedToCore(worker,"sd-io",12288,nullptr,tskIDLE_PRIORITY,nullptr,0)==pdPASS;
+    xTaskCreatePinnedToCore(worker,"sd-io",12288,nullptr,tskIDLE_PRIORITY+1,nullptr,0)==pdPASS;
 }
 static bool ready;
 template<class F> static bool run(const char *step,F fn,bool quiet=false){
@@ -36,7 +37,7 @@ template<class F> static bool run(const char *step,F fn,bool quiet=false){
   if(!quiet)Serial.printf("SD begin step=%s\n",step);
   active=true;
   xQueueSend(queue,&job,portMAX_DELAY);
-  while(xSemaphoreTake(completed,pdMS_TO_TICKS(12))!=pdTRUE){
+  while(xSemaphoreTake(completed,pdMS_TO_TICKS(2))!=pdTRUE){
     uint32_t now=millis();
     if(now-reportAt>=2000){
       reportAt=now;
@@ -67,7 +68,10 @@ public:
   }
   void deactivate() override {
     SPI.endTransaction();xSemaphoreGive(bus);
-    if(millis()-yieldedAt>=20){
+    if(framePending.load()){
+      // A display transfer is waiting. Leave the bus free across UI polls.
+      for(unsigned i=0;i<12 && framePending.load();i++)vTaskDelay(1);
+    }else if(millis()-yieldedAt>=20){
       yieldedAt=millis();
       vTaskDelay(1);
     }

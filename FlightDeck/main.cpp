@@ -419,15 +419,37 @@ static void drawWifiIcon(int x,int y,WifiLink state){
     screen.drawLine(x,y+2,x+13,y+15,ink);
   }
 }
+#include "saver_flight.h"
+static void renderSaver(){
+  static saverFlight::Position previous[2];
+  static String previousClock;
+  static int previousDrift;
+  const uint64_t elapsed=(esp_timer_get_time()-saverStartedUs)/1000;
+  const int drift=(millis()/60000)%5;
+  const String clock=clockText();
+  const bool full=saverFirstFrame || drift!=previousDrift || clock!=previousClock;
+  ScreenRect patches[2];
+  screen.fillSprite(TFT_BLACK);
+  for(int i=0;i<2;i++){
+    auto p=saverFlight::position(saverFlight::courses[i],elapsed,screen.width(),screen.height());
+    drawPlaneShape(p.x,p.y,p.heading,.81f,i?amber:mint,false);
+    if(!full){
+      const int r=saverFlight::radius;
+      patches[i]={std::min(p.x,previous[i].x)-r,std::min(p.y,previous[i].y)-r,
+                  abs(p.x-previous[i].x)+2*r+1,abs(p.y-previous[i].y)+2*r+1};
+    }
+    previous[i]=p;
+  }
+  // Planes may cross the clock. Draw the digits last to keep the time readable.
+  label(62+drift*7,78+drift*5,clock,muted,6);
+  presentScreen(full?nullptr:patches,2);
+  previousClock=clock;previousDrift=drift;saverFirstFrame=false;
+}
 static void render(){
   if(splashUntil && !due(millis(),splashUntil))return;
   splashUntil=0;
-  if(bench.active){benchScreen();return;}
-  if(sleeping){
-    screen.fillSprite(TFT_BLACK);int drift=(millis()/60000)%5;
-    label(62+drift*7,78+drift*5,clockText(),muted,6);
-    presentScreen();return;
-  }
+  if(bench.active){saverFirstFrame=true;benchScreen();return;}
+  if(sleeping){renderSaver();return;}
   screen.fillSprite(bg);
   if(page==0)radar();
   else if(weatherPage()){mapWidth=320;midX=160;weatherMap();}
@@ -459,6 +481,7 @@ static void render(){
     }
   }
   if(mapPrompt || mapUpdate::showProgress)mapUpdate::dialog();
+  else if(mapUpdate::noticeShown())mapUpdate::drawCopyNotice();
   presentScreen();
 }
 static void moveBy(int step){
@@ -522,6 +545,7 @@ static void activate(){
 }
 static void key(int c){
   if(!c || !interact()) return;
+  if((c=='f' || c==27) && mapUpdate::noticeShown()){mapUpdate::hideCopyNotice();return;}
   if(mapPrompt){
     if(c==13 || c==10)activate();
     else if(c=='j'||c=='k')moveBy(1);
@@ -630,6 +654,11 @@ static void touchInput(bool down,int x,int y){
   }
   if(down && !pressed){
     if(!interact()){pressed=true;return;}
+    if(mapUpdate::noticeShown() && x>=mapUpdate::noticeX && x<mapUpdate::noticeX+mapUpdate::noticeW &&
+       y>=mapUpdate::noticeY && y<mapUpdate::noticeY+mapUpdate::noticeH){
+      if(x>=mapUpdate::noticeX+mapUpdate::noticeW-38 && y<mapUpdate::noticeY+34)mapUpdate::hideCopyNotice();
+      pressed=true;return;
+    }
     auto startDrag=[&](){dragMap=true;scrolled=false;startPage=page;firstX=lastX=x;firstY=lastY=y;};
     if(x>=264 && y<31 && otaState==UpdateState::available){goPage(2);field=FW_UPDATE;updateScreen=true;}
     else if(x<38 && y<32)toggleMenu();
@@ -780,7 +809,7 @@ static void logEnvironment(){
     grew=bytes && (before+bytes-1)/bytes!=(f.fileSize()+bytes-1)/bytes;
     bool written=!f.getWriteError();return f.close() && written;
   });
-  if(grew)storageNeedsScan=true;
+  if(grew)invalidateSpace();
   if(!ok){sdOK=false;Serial.println("SD naplo irasi hiba");}
 }
 // Optional USB write test. Exclusive creation protects existing card files.
@@ -883,13 +912,16 @@ static void serviceInterface(){
   uint32_t now=millis();
   if(now-lastInput>=28){lastInput=now; if(bench.active)benchInput();else input();}
   if(menuOpen && millis()-lastActivity>=60000UL){menuOpen=false;dirty=true;}
-  if(storageIO::framePending)presentScreen();
   otaTick();readGps(); readAht(); weatherTick(); handleTraffic(); networkProbe();
   if(!bench.active && !sleeping && cfg[SAVER].toInt()>0 && millis()-lastActivity>=60000UL*cfg[SAVER].toInt())startSaver();
   if(now-lastSample>=1500){lastSample=now; sampleEnvironment(); sampleInputs();}
   static WifiLink lastDrawnLink=WifiLink::offline;
   const WifiLink link=wifiLink.load();
-  if(dirty || link!=lastDrawnLink || now-lastFrame>=1000){dirty=false;lastFrame=now;lastDrawnLink=link;render();}
+  unsigned frameMs=sleeping && !bench.active?saverFlight::frameMs:1000;
+  if(dirty || link!=lastDrawnLink || now-lastFrame>=frameMs || (splashUntil && due(now,splashUntil))){
+    dirty=false;lastFrame=now;lastDrawnLink=link;render();
+  }
+  else if(storageIO::framePending)presentScreen();
   if(now-lastStatus>=10000 || Serial.available()){
     while(Serial.available()){
       int c=Serial.read();
@@ -927,6 +959,9 @@ void loop(){
   static bool initial=true;
   serviceInterface();
   if(initial){
+    // Present the first interactive page before a card can occupy the LCD bus.
+    if(splashUntil){delay(2);return;}
+    Serial.printf("GUI startup-ready boot_ms=%lu\n",(unsigned long)millis());
     initial=false;
     if(storageIO::ready && cardResponds())mountCard();
     loadMap(false);
@@ -936,7 +971,9 @@ void loop(){
   }
   mapUpdate::tick();
   if(!mapBusy && verifyRequested){verifyRequested=false;verifyCardWrite();}
-  if(!mapBusy && sdOK && page==1 && storageNeedsScan){sampleStorage();dirty=true;}
+  if(!mapBusy && sdOK && page==1 && !menuOpen && !sleeping && storageNeedsScan){
+    sampleStorage();if(!storageNeedsScan)dirty=true;
+  }
   world::serviceTile();
   logEnvironment();delay(2);
 }

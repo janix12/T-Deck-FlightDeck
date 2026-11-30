@@ -85,6 +85,8 @@ static void storageRow(){
     value=String(tr("Szabad ","Free "))+amount(sdFreeBytes)+" / "+amount(volumeBytes)+(gib?" GiB":" MiB");
   }else if(!copying)value=!cardMiB?tr("Nincs kártya","No card"):!sdOK?tr("Kötethiba","Volume error"):
                storageNeedsScan?tr("Mérés...","Reading..."):tr("Olvasási hiba","Read error");
+  if(!copying && sdOK && storageNeedsScan && spaceEntry && card.clusterCount())
+    value=String(tr("Mérés ","Reading "))+unsigned(100ULL*spaceEntry/(card.clusterCount()+(card.fatType()==FAT_TYPE_EXFAT?0:2)))+"%";
   int right=x+w-7,left=right-labelWidth(value,2);
   label(left,y+4,value,known?ink:muted);
   int bar=left-81;

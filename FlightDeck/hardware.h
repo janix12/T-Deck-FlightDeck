@@ -20,11 +20,23 @@
 static TFT_eSPI panel;
 static TFT_eSprite screen(&panel);
 #include "splash.h"
-static void presentScreen(){
-  if(!storageIO::bus || xSemaphoreTake(storageIO::bus,pdMS_TO_TICKS(8))==pdTRUE){
-    screen.pushSprite(0,0);
+struct ScreenRect {int x,y,w,h;};
+static bool sdInputPending;
+static uint32_t sdInputAt;
+static void presentScreen(const ScreenRect *rects=nullptr,int count=0){
+  // A bounded mutex wait lets FreeRTOS boost the SD bus owner when needed.
+  if(!storageIO::bus || xSemaphoreTake(storageIO::bus,1)==pdTRUE){
+    if(!rects || storageIO::framePending)screen.pushSprite(0,0);
+    else for(int i=0;i<count;i++){
+      const ScreenRect &r=rects[i];
+      screen.pushSprite(r.x,r.y,r.x,r.y,r.w,r.h);
+    }
     if(storageIO::bus)xSemaphoreGive(storageIO::bus);
     storageIO::framePending=false;
+    if(sdInputPending){
+      Serial.printf("SD UI frame_ms=%lu\n",(unsigned long)(millis()-sdInputAt));
+      sdInputPending=false;
+    }
   }else storageIO::framePending=true;
 }
 class TouchPanel : public TouchDrvGT911 {
@@ -59,10 +71,14 @@ static uint32_t cardMiB,volumeMiB;
 static uint64_t volumeBytes;
 static int64_t sdFreeBytes=-1;
 static bool storageNeedsScan;
+static uint32_t spaceEntry,freeClusters,spaceStarted,spaceReported;
 static bool ahtPresent,ahtOK;
 static uint32_t ahtStarted;
 static float ahtTemp=NAN,ahtRH=NAN;
 static bool sdOK, touchOK, kbOK, radioOK, micOK, speakerOK, shtOK;
+static void invalidateSpace(){
+  spaceEntry=0;freeClusters=0;sdFreeBytes=-1;storageNeedsScan=sdOK;
+}
 static int radioPackets, micPeak;
 static float voltage, temperature=NAN, pressure=NAN, humidity=NAN;
 static float batteryEstimateV=NAN;
@@ -282,36 +298,64 @@ static bool cardResponds(){
 static uint8_t lastSdError,lastSdErrorData;
 static bool retryCard,verifyRequested;
 static void mountCard(){
-  const bool ready=storageIO::run("card-init",[]{
-    return card.cardBegin(SdSpiConfig(BOARD_SDCARD_CS,SHARED_SPI,800000,&storageIO::spi));
-  });
   uint32_t sectors=0;
-  sdOK=ready && storageIO::run("volume-mount",[&]{
-    sectors=card.card()->sectorCount();
-    return sectors && card.volumeBegin();
-  });
+  uint32_t spiHz=0;
+  for(uint32_t hz:{4000000u,800000u}){
+    spiHz=hz;
+    const bool ready=storageIO::run("card-init",[&]{
+      return card.cardBegin(SdSpiConfig(BOARD_SDCARD_CS,SHARED_SPI,hz,&storageIO::spi));
+    });
+    sdOK=ready && storageIO::run("volume-mount",[&]{
+      sectors=card.card()->sectorCount();
+      return sectors && card.volumeBegin();
+    });
+    if(sdOK)break;
+  }
   cardMiB=sectors/2048;
   haveMountedCid=sdOK && storageIO::run("card-id",[]{return card.card()->readCID(&mountedCid);},true);
   volumeBytes=sdOK?uint64_t(card.clusterCount())*card.bytesPerCluster():0;
   volumeMiB=volumeBytes/(1024*1024);
   lastSdError=card.sdErrorCode();lastSdErrorData=card.sdErrorData();
-  sdFreeBytes=-1;storageNeedsScan=sdOK;
-  Serial.printf("SD mounted=%d card_MiB=%u volume_MiB=%u error=%u/%u\n",
-                sdOK,cardMiB,volumeMiB,lastSdError,lastSdErrorData);
+  invalidateSpace();
+  Serial.printf("SD mounted=%d card_MiB=%u volume_MiB=%u error=%u/%u spi_hz=%lu\n",
+                sdOK,cardMiB,volumeMiB,lastSdError,lastSdErrorData,(unsigned long)spiHz);
 }
+#include "storage_space.h"
 static void sampleStorage(){
   if(!sdOK || !storageNeedsScan)return;
-  int32_t clusters=-1;
-  // Calling SdBase::freeClusterCount() temporarily enables dedicated SPI.
-  // Use the volume method so each physical read releases the LCD bus.
-  bool ok=storageIO::run("free-space",[&]{
-    clusters=card.FsVolume::freeClusterCount();
-    return clusters>=0 && uint32_t(clusters)<=card.clusterCount();
-  });
-  sdFreeBytes=ok?int64_t(clusters)*card.bytesPerCluster():-1;
+  // Writers have closed/synced their files. Yield to normal navigation and tile
+  // loading after at most eight sectors, even on a nearly empty large card.
+  alignas(4) static uint8_t data[4096];
+  const uint8_t fat=card.fatType();
+  bool bitmap=fat==FAT_TYPE_EXFAT;
+  const unsigned perSector=bitmap?4096:(fat==16?256:128);
+  const uint32_t entries=card.clusterCount()+(bitmap?0:2);
+  if(!spaceEntry){
+    spaceStarted=spaceReported=millis();
+    Serial.printf("SD begin step=free-space fs=%u\n",fat);
+  }
+  const uint32_t n=std::min(8u*perSector,entries-spaceEntry);
+  // SdFat's exFAT allocator reads its bitmap from the cluster heap start.
+  const uint32_t base=bitmap?card.dataStartSector():card.fatStartSector();
+  bool ok=(bitmap || fat==16 || fat==32) && storageIO::run("free-space-read",[&]{
+    return card.card()->readSectors(base+spaceEntry/perSector,data,(n+perSector-1)/perSector);
+  },true);
+  if(ok){
+    freeClusters+=freeInSpaceChunk(data,fat,spaceEntry,n);
+    spaceEntry+=n;
+    if(spaceEntry<entries){
+      if(millis()-spaceReported>=2000){
+        spaceReported=millis();
+        Serial.printf("SD progress step=free-space entries=%u/%u\n",spaceEntry,entries);
+      }
+      return;
+    }
+  }
+  sdFreeBytes=ok?int64_t(freeClusters)*card.bytesPerCluster():-1;
   storageNeedsScan=false;
+  Serial.printf("SD end step=free-space ok=%d elapsed_ms=%lu\n",ok,(unsigned long)(millis()-spaceStarted));
 }
-static void loadMap(bool retry=false);
+static void loadMap(bool retry=false,bool revalidate=false);
 static void startBoard(int light) {
   pinMode(BOARD_POWERON,OUTPUT); digitalWrite(BOARD_POWERON,HIGH); delay(100);
   for(int pin:{BOARD_SDCARD_CS,BOARD_TFT_CS,RADIO_CS_PIN}) { pinMode(pin,OUTPUT); digitalWrite(pin,HIGH); }

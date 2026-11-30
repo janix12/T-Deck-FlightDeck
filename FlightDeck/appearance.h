@@ -27,15 +27,23 @@ static void setPalette(){
  mint=rgb565(p.accent);amber=rgb565(p.hot);land=rgb565(p.land);river=rgb565(p.river);edge=rgb565(p.edge);
 }
 static bool sleeping,cardOpen;
+static bool saverFirstFrame;
+static int64_t saverStartedUs;
 static int menuIndex;
 static uint32_t lastActivity;
 static bool interact(){
  lastActivity=millis();
+ if(!sdInputPending && (storageIO::active || mapBusy || (page==1 && sdOK && storageNeedsScan))){
+   sdInputAt=lastActivity;sdInputPending=true;
+ }
  if(splashUntil){splashUntil=0;dirty=true;}
  if(!sleeping)return true;
  sleeping=false;backlight(cfg[LIGHT].toInt());keyboardLight(cfg[KEY_LIGHT].toInt());dirty=true;return false;
 }
-static void startSaver(){sleeping=true;backlight(1);keyboardLight(0);dirty=true;}
+static void startSaver(){
+ saverStartedUs=esp_timer_get_time();saverFirstFrame=true;
+ sleeping=true;backlight(1);keyboardLight(0);dirty=true;
+}
 static void framedBox(int x,int y,int w,int h,int radius,uint16_t fill,uint16_t border){
  screen.fillRoundRect(x,y,w,h,radius,border);
  screen.fillRoundRect(x+2,y+2,w-4,h-4,radius-2,fill);

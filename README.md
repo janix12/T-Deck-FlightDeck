@@ -10,9 +10,9 @@ The **Firmware version** list selects the latest release by default. To restore 
 
 See which town an aircraft is flying over. FlightDeck turns the 320 × 240 display of a LilyGO T-Deck into a flight map with aircraft details, animated rain radar and a temperature map. Aircraft positions come from ADS-B reports over Wi-Fi. An optional GPS sets the map centre as you travel.
 
-![The FlightDeck 1.5.3 startup screen with its version number and a QR code linking to the GitHub project.](docs/images/v153-splash.png)
+![The FlightDeck 1.5.4 startup screen with its version number and a QR code linking to the GitHub project.](docs/images/v154-splash.png)
 
-**[Menu map and features](https://janix12.github.io/T-Deck-FlightDeck/docs/menu/en.html)** · [Full-size v1.5.3 screen overview in Hungarian](https://janix12.github.io/T-Deck-FlightDeck/docs/images/flightdeck-v153-overview-hu.png)
+**[Menu map and features](https://janix12.github.io/T-Deck-FlightDeck/docs/menu/en.html)** · [Full-size v1.5.4 screen overview in Hungarian](docs/images/flightdeck-v154-overview-hu.png)
 
 | Live traffic · 29 aircraft around Budapest | Aircraft list · DLH6CH selected |
 |:---:|:---:|
@@ -24,7 +24,7 @@ See which town an aircraft is flying over. FlightDeck turns the 320 × 240 displ
 | **Instruments · v1.5.3** | **Settings · v1.5.3** |
 | ![Memory usage, per-core CPU load and the microSD “No card” indicator on the Instruments screen.](docs/images/v153-instruments-en.png) | ![Action icons on the Display and device settings page.](docs/images/v153-settings-en.png) |
 
-The traffic and weather screens were captured on v1.3.1. The startup, Instruments and Settings screens were captured on v1.5.3. The three waves beside the page title show an active Wi-Fi connection. The radar recorded 29 aircraft in one live ADS-B update, with DLH6CH selected for tracking. Choose **Beállítások → Nyelv → English** for the English interface. [Earlier example of the API limit notice](docs/images/airspace.png)
+The traffic and weather screens were captured on v1.3.1. The startup screen was captured on v1.5.4. The English Instruments and Settings screens were captured on v1.5.3. The three waves beside the page title show an active Wi-Fi connection. The radar recorded 29 aircraft in one live ADS-B update, with DLH6CH selected for tracking. Choose **Beállítások → Nyelv → English** for the English interface. [Earlier example of the API limit notice](docs/images/airspace.png)
 
 | Using the trackball | Using the touchscreen |
 |:---:|:---:|
@@ -63,9 +63,9 @@ Open **☰ → Instruments** to see separate cards for temperature (°C), relati
 
 ### Screen saver
 
-![The hamburger menu opens from Airspace. Choosing Sleep now shows the clock on a dark background. A single tap brings the map back.](docs/images/screen-saver-en.gif)
+![Two small aircraft slowly cross the screen behind the clock and turn at the edges.](docs/images/v154-saver.gif)
 
-Tap **☰** in the top left and choose **Sleep now**. When the clock appears, tap anywhere on the display once to return to the previous screen.
+Tap **☰** in the top left and choose **Sleep now**. In v1.5.4, two small aircraft traverse the entire display behind the clock. Tap anywhere once to return to the previous screen.
 
 ![Wi-Fi status on the T-Deck as the connection drops and returns](docs/images/wifi-reconnect-en.gif)
 

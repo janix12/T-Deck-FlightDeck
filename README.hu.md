@@ -10,9 +10,9 @@ A **Firmware-verzió** listában alapból a legfrissebb kiadás van kiválasztva
 
 Nézd meg, melyik település fölött jár egy repülő. A FlightDeck a LilyGO T-Deck 320 × 240 pixeles kijelzőjén repülőtérképet, gépadatlapot, mozgó esőradart és hőmérsékleti térképet jelenít meg. A repülők ADS-B helyzetjelentései Wi-Fi-n érkeznek. Opcionális GPS-szel a térkép utazás közben követi a helyzetedet.
 
-![A FlightDeck 1.5.3 indítóképernyője a verziószámmal és a projekt GitHub-oldalára vezető QR-kóddal.](docs/images/v153-splash.png)
+![A FlightDeck 1.5.4 indítóképernyője a verziószámmal és a projekt GitHub-oldalára vezető QR-kóddal.](docs/images/v154-splash.png)
 
-**[Menütérkép és funkciólista](https://janix12.github.io/T-Deck-FlightDeck/docs/menu/hu.html)** · [Az 1.5.3 összes képernyője egy nagyítható képen](https://janix12.github.io/T-Deck-FlightDeck/docs/images/flightdeck-v153-overview-hu.png)
+**[Menütérkép és funkciólista](https://janix12.github.io/T-Deck-FlightDeck/docs/menu/hu.html)** · [Az 1.5.4 összes képernyője egy nagyítható képen](docs/images/flightdeck-v154-overview-hu.png)
 
 | Élő forgalom · 29 gép Budapest körül | Repülőlista · DLH6CH kiválasztva |
 |:---:|:---:|
@@ -21,10 +21,10 @@ Nézd meg, melyik település fölött jár egy repülő. A FlightDeck a LilyGO 
 | ![A gépadatlapon bekapcsolt Követés és Csak ez a gép kapcsolók.](docs/images/wifi131-controls-hu.png) | ![A térkép közepén a követett DLH6CH járat ikonja és hívójele.](docs/images/wifi131-map-hu.png) |
 | **Közép-európai esőradar** | **Felszínközeli léghőmérséklet** |
 | ![A RainViewer csapadékrétege és az aktív Wi-Fi jele.](docs/images/wifi131-rain-hu.png) | ![Hőmérsékleti térkép Budapest körül.](docs/images/wifi131-heat-hu.png) |
-| **Műszerek · v1.5.3** | **Beállítások · v1.5.3** |
-| ![A szenzorkártyák alatt látszik a RAM és a PSRAM foglaltsága, valamint a két CPU-mag terhelése és a „Nincs kártya” jelzés.](docs/images/v153-instruments-hu.png) | ![A Kijelző és eszköz lap műveletikonjai.](docs/images/v153-settings-hu.png) |
+| **Műszerek · v1.5.4** | **Beállítások · v1.5.3** |
+| ![A szenzorkártyák alatt látszik a RAM és a PSRAM foglaltsága, valamint a két CPU-mag terhelése és a szabadhelymérés előrehaladása.](docs/images/v154-instruments-hu.png) | ![A Kijelző és eszköz lap műveletikonjai.](docs/images/v153-settings-hu.png) |
 
-A repülőforgalmi és időjárási képek a v1.3.1, az indítóképernyő, a Műszerek és a beállítási lapok a v1.5.3 kijelzőjéről származnak. A lapcím melletti három ív az aktív Wi-Fi-kapcsolatot mutatja. A radaron az ADS-B-lekéréskor észlelt 29 gép és a követésre kiválasztott DLH6CH járat látszik. A felület nyelve a **Beállítások → Nyelv** sorban váltható. [Korábbi példa az API-korlát jelzésére](docs/images/airspace.png)
+A repülőforgalmi és időjárási képek a v1.3.1, a beállítási lapok a v1.5.3, az indítókép és a Műszerek lap a v1.5.4 kijelzőjéről származnak. A lapcím melletti három ív az aktív Wi-Fi-kapcsolatot mutatja. A radaron az ADS-B-lekéréskor észlelt 29 gép és a követésre kiválasztott DLH6CH járat látszik. A felület nyelve a **Beállítások → Nyelv** sorban váltható. [Korábbi példa az API-korlát jelzésére](docs/images/airspace.png)
 
 | Térkép és géplista a trackballal | Térkép mozgatása érintéssel |
 |:---:|:---:|
@@ -63,9 +63,9 @@ A **Beállítások** három lapja a **Kapcsolat és rendszer**, a **Térkép és
 
 ### Képernyőpihenő
 
-![A Légtér képernyőről megnyílik a hamburger menü. A Képernyőpihenő kiválasztása után sötét háttéren látszik az óra, majd egy koppintás visszahozza a térképet.](docs/images/screen-saver-hu.gif)
+![Két kis repülő lassan átszeli a kijelzőt az óra mögött, és a széleken visszafordul.](docs/images/v154-saver.gif)
 
-Koppints a bal felső **☰** gombra, majd válaszd a **Képernyőpihenő** menüpontot. Amikor az óra látszik, koppints egyszer bárhová a kijelzőn, és visszatérsz az előző képernyőre.
+Koppints a bal felső **☰** gombra, majd válaszd a **Képernyőpihenő** menüpontot. Az 1.5.4-es verzióban két kis repülő járja be a teljes kijelzőt az óra mögött. Egy koppintással visszatérsz az előző képernyőre.
 
 ![A T-Deck Wi-Fi-jelzője bontáskor és újracsatlakozáskor](docs/images/wifi-reconnect-hu.gif)
 

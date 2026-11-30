@@ -42,7 +42,15 @@ static bool readAt(uint32_t start,void *dest,size_t size){
   if(flash)return esp_partition_read(flash,flashBase(flash)+start,dest,size)==ESP_OK;
   return storageIO::run("map-section",[&]{
     FsFile file=card.open(filename,O_RDONLY);
-    return file && file.seekSet(start) && file.read(dest,size)==int(size);
+    if(!file || !file.seekSet(start))return false;
+    // Shared SPI is released after each read, including for large map sections.
+    auto out=static_cast<uint8_t*>(dest);
+    while(size){
+      size_t n=std::min(size,size_t(2048));
+      if(file.read(out,n)!=int(n))return false;
+      out+=n;size-=n;
+    }
+    return true;
   },true);
 }
 static bool loadIndex(size_t available,bool exact){

@@ -88,13 +88,12 @@ static void zoomMap(int direction){
   if(page==0 && (viewRadius(level)>cfg[RANGE].toInt() || level<=0)) nextFetch=millis();
   dirty=true;
 }
-static void drawPlane(int x,int y,float track,bool active,bool stale){
-  const uint16_t color=active?amber:mint;
+static void drawPlaneShape(int x,int y,float track,float size,uint16_t color,bool stale){
   // Material Design Icons airplane (Pictogrammers, Apache-2.0), native nose NE.
   static const int8_t outline[][2]={{9,-9},{10,-8},{9,-6},{5,-2},{7,7},{5,9},{1,1},{-3,5},{-2,8},{-3,9},{-5,6},{-9,4},{-8,2},{-5,3},{-1,-1},{-9,-5},{-7,-7},{2,-5},{6,-9},{8,-10}};
   const float h=radians((isfinite(track)?track:0.f)-45.f),sn=sinf(h),cs=cosf(h);
   const int n=sizeof(outline)/sizeof(*outline);
-  float xs[n],ys[n];float size=active?1.03f:.81f;
+  float xs[n],ys[n];
   for(int i=0;i<n;i++){
     xs[i]=size*(cs*outline[i][0]-sn*outline[i][1]);
     ys[i]=size*(sn*outline[i][0]+cs*outline[i][1]);
@@ -112,6 +111,10 @@ static void drawPlane(int x,int y,float track,bool active,bool stale){
       if(right>=left)screen.drawFastHLine(x+left,y+dy,right-left+1,color);
     }
   }
+}
+static void drawPlane(int x,int y,float track,bool active,bool stale){
+  const uint16_t color=active?amber:mint;
+  drawPlaneShape(x,y,track,active?1.03f:.81f,color,stale);
   if(active)screen.drawCircle(x,y,13,amber);
   if(!isfinite(track) && y>=41 && y<205){
     int left=x+8;

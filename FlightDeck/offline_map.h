@@ -47,7 +47,12 @@ static bool mapHash(FsFile *f,const esp_partition_t *part,const MapRecord &r){
   }
   return digestMatches(ctx,r) && ok;
 }
+static bool loadedMapMatches(const MapRecord &r){
+  return atlas && installedRecord.size==r.size && !strcmp(installedRecord.sha,r.sha);
+}
 static bool activateMap(const MapRecord &r,const esp_partition_t *part){
+  // Both sources have the same verified bytes. Keep the live tiles and labels.
+  if(loadedMapMatches(r)){world::flash=part;installedRecord=r;return true;}
   closeAtlas();world::flash=part;
   if(!world::loadIndex(r.size,true)){closeAtlas();return false;}
   size_t size=0;
@@ -68,7 +73,7 @@ static bool matchesInternal(const esp_partition_t *part,const MapRecord &record)
          (storageIO::ready?storageIO::run("flash-map-check",[&]{return mapHash(nullptr,part,record);}):
                            mapHash(nullptr,part,record));
 }
-static void loadMap(bool retry){
+static void loadMap(bool retry,bool revalidate){
   if(mapBusy)return;
   if(!mapPrefsOpen)mapPrefsOpen=mapPrefs.begin("fdworld",false);
   internalEnabled=mapPrefs.getBool("reserve",false);
@@ -89,7 +94,24 @@ static void loadMap(bool retry){
       available=world::erased(part,world::legacyBase+r.size,world::legacyBase+world::flashCapacity);
     if(available)internalEnabled=mapPrefs.putBool("reserve",true);
   }
-  closeAtlas();
+  if(!world::flash)closeAtlas();
+  MapRecord flashRecord{};
+  if(internalEnabled){
+    MapRecord saved{};
+    if(mapPrefs.getBytesLength("flashMap")==sizeof(saved))mapPrefs.getBytes("flashMap",&saved,sizeof(saved));
+    saved.sha[64]=0;
+    for(const MapRecord *record:{&r,&pending,&saved}){
+      if(!record->size)continue;
+      bool alreadyVerified=!revalidate && world::flash && loadedMapMatches(*record);
+      if(!alreadyVerified && !matchesInternal(part,*record))continue;
+      if(activateMap(*record,part)){
+        flashRecord=*record;
+        if(strcmp(saved.sha,record->sha))mapPrefs.putBytes("flashMap",record,sizeof(*record));
+        break;
+      }
+    }
+  }
+  if(world::flash && !flashRecord.size)closeAtlas();
   bool sdValid=false;
   if(sdOK){
     storageIO::run("map-directory",[]{
@@ -101,24 +123,13 @@ static void loadMap(bool retry){
         FsFile f=card.open(world::filename,O_RDONLY);
         return f && mapHash(&f,nullptr,*record);
       });
-      if(valid && activateMap(*record,nullptr)){sdValid=true;break;}
-    }
-  }
-  if(internalEnabled && (!sdValid || mapStorage==MapStorage::internal)){
-    MapRecord savedFlash{};
-    if(mapPrefs.getBytesLength("flashMap")==sizeof(savedFlash))
-      mapPrefs.getBytes("flashMap",&savedFlash,sizeof(savedFlash));
-    savedFlash.sha[64]=0;
-    MapRecord sdRecord=installedRecord;
-    for(const MapRecord *record:{&r,&pending,&savedFlash}){
-      if(!record->size || (sdValid && strcmp(sdRecord.sha,record->sha)))continue;
-      if(matchesInternal(part,*record)){
-        if(activateMap(*record,part)){
-          if(strcmp(savedFlash.sha,record->sha))mapPrefs.putBytes("flashMap",record,sizeof(*record));
-          break;
-        }
-        if(sdValid)activateMap(sdRecord,nullptr);
+      if(!valid)continue;
+      bool keepFlash=mapStorage==MapStorage::internal && world::flash && loadedMapMatches(*record);
+      if(keepFlash || activateMap(*record,nullptr)){
+        sdValid=true;
+        break;
       }
+      if(flashRecord.size)activateMap(flashRecord,part);
     }
   }
   if(atlas){

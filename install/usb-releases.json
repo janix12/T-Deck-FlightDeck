@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.5.4",
+    "update": {
+      "sha256": "bcde6bd4d7ff7df7a8333e002872c0e25396ce5ba733f8b5404a32b6616f34ee",
+      "md5": "f70cdcb479d649c9f543f34e7ae28023"
+    },
+    "full": {
+      "sha256": "58bc332edd87845012b4c70257e2b4136226deb0507f56201d42fc86c3238245",
+      "md5": "8a1241a87782dd4dd919c620712a8e06"
+    }
+  },
+  {
     "version": "1.5.3",
     "update": {
       "sha256": "6f384d7a833be75489df3efed81fb481d04f4b588752b2eb5f0a93fb7bf12bdc",
@@ -52,17 +63,6 @@
     "full": {
       "sha256": "1aca01646caf359cb9460712bc9000abef3f0e6bf1bf52e4459d69ccd3d408e5",
       "md5": "8f5a8052bea6da543385ca2c682670da"
-    }
-  },
-  {
-    "version": "1.4.0",
-    "update": {
-      "sha256": "4eb0949a1d08b274c1fa73369bbef01db612471522fe2913c901a89b1d2e7583",
-      "md5": "ef36206873fa7ce80b1e923d51cfc2ca"
-    },
-    "full": {
-      "sha256": "2aacf17d46064ccb3dda3586fc01b02c3b464209e54143304c61130cb9bea2f3",
-      "md5": "7e2d92524d3480363373b909fc6552c3"
     }
   },
   {

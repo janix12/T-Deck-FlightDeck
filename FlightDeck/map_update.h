@@ -14,6 +14,41 @@ static const esp_partition_t *copySource;
 static FsFile sdSource;
 static size_t verified;
 static bool localCopyActive,verifyingCopy;
+enum class CopyNotice {hidden,preparing,transfer,complete,failed};
+static CopyNotice copyNotice=CopyNotice::hidden;
+static uint32_t noticeUntil;
+constexpr int noticeX=30,noticeY=37,noticeW=260,noticeH=79;
+static void finishNotice(bool ok){
+  if(copyNotice!=CopyNotice::hidden || !ok){
+    copyNotice=ok?CopyNotice::complete:CopyNotice::failed;
+    noticeUntil=millis()+(ok?2500:8000);
+  }
+  dirty=true;
+}
+static void hideCopyNotice(){copyNotice=CopyNotice::hidden;dirty=true;}
+static bool noticeShown(){
+  return copyNotice!=CopyNotice::hidden && !menuOpen && !mapPrompt && !showProgress;
+}
+static void drawCopyNotice(){
+  const bool failed=copyNotice==CopyNotice::failed,complete=copyNotice==CopyNotice::complete;
+  const int pc=complete?100:offer.size?int(100ULL*(verifyingCopy?verified:written)/offer.size):0;
+  const char *state=failed?tr("Sikertelen másolás","Copy failed"):complete?tr("Ellenőrizve","Verified"):
+    copyNotice==CopyNotice::preparing?tr("Előkészítés","Preparing"):
+    verifyingCopy?tr("Visszaellenőrzés","Verifying"):tr("Másolás","Copying");
+  const uint16_t accent=failed?amber:mint;
+  framedBox(noticeX,noticeY,noticeW,noticeH,7,bg,accent);
+  label(noticeX+10,noticeY+6,tr("Adatmásolás","Copying data"),ink);
+  label(noticeX+10,noticeY+27,flashTarget?tr("microSD > Belső tár","microSD > Internal"):
+    tr("Belső tár > microSD","Internal > microSD"),muted,1);
+  label(noticeX+10,noticeY+43,state,accent);
+  // X dismisses the notice only. File transfer and verification keep running.
+  const int cx=noticeX+noticeW-18,cy=noticeY+16;
+  screen.drawLine(cx-4,cy-4,cx+4,cy+4,ink);screen.drawLine(cx-4,cy+4,cx+4,cy-4,ink);
+  bool determinate=copyNotice==CopyNotice::transfer || complete;
+  if(determinate)centeredLabel(noticeX+noticeW-60,noticeY+42,48,19,String(pc)+"%",ink);
+  screen.fillRect(noticeX+10,noticeY+66,noticeW-20,4,grid);
+  if(determinate)screen.fillRect(noticeX+10,noticeY+66,(noticeW-20)*pc/100,4,accent);
+}
 static cid_t transferCid;
 static bool transferHasCid;
 static constexpr char temp[]="/WORLD.PRT",backup[]="/WORLD.BAK";
@@ -153,7 +188,7 @@ static bool commit(bool sdVerified=false){
       if(card.exists(backup))card.rename(backup,world::filename);
       return false;
     }))return false;
-  }else if(!mapHash(nullptr,part,offer))return false;
+  }else if(!matchesInternal(part,offer))return false;
   bool keepInternal=!flashTarget && mapStorage==MapStorage::internal && world::flash &&
                     !strcmp(offer.sha,installedRecord.sha);
   if(!keepInternal && !activateMap(offer,part))return false;
@@ -164,7 +199,7 @@ static bool commit(bool sdVerified=false){
   if(mapPrefs.putBytes("record",&offer,sizeof(offer))!=sizeof(offer))return false;
   mapPrefs.remove("pending");
   if(!flashTarget)storageIO::run("map-cleanup",[]{return !card.exists(backup) || card.remove(backup);});
-  if(!flashTarget)storageNeedsScan=true;
+  if(!flashTarget)invalidateSpace();
   return true;
 }
 static void copyLocalMap(){
@@ -172,19 +207,24 @@ static void copyLocalMap(){
   static mbedtls_sha256_context digest;
   if(copyToInternal && !mapBusy){
     copyToInternal=false;
-    if(!storageIO::run("map-source",[]{sdSource=card.open(world::filename,O_RDONLY);return bool(sdSource);}))return;
+    flashTarget=true;copyNotice=CopyNotice::preparing;dirty=true;
+    if(!storageIO::run("map-source",[]{sdSource=card.open(world::filename,O_RDONLY);return bool(sdSource);})){finishNotice(false);return;}
     offer=installedRecord;written=erased=0;flashTarget=true;
-    if(mapPrefs.putBytes("pending",&offer,sizeof(offer))!=sizeof(offer)){sdSource.close();return;}
+    if(mapPrefs.putBytes("pending",&offer,sizeof(offer))!=sizeof(offer)){sdSource.close();finishNotice(false);return;}
     localCopyActive=mapBusy=true;
+    if(copyNotice!=CopyNotice::hidden)copyNotice=CopyNotice::transfer;
   }
   if(checkSdCopy && !mapBusy){
     checkSdCopy=false;sdFailed=false;
-    if(!world::flash || !sdStage())return;
+    if(!world::flash)return;
+    flashTarget=false;copyNotice=CopyNotice::preparing;dirty=true;
+    if(!sdStage()){finishNotice(false);return;}
     Serial.println("SD copy begin source=flash target=SD");
     verifyingCopy=false;copySource=world::flash;offer=installedRecord;written=0;flashTarget=false;localCopyActive=mapBusy=true;
+    if(copyNotice!=CopyNotice::hidden)copyNotice=CopyNotice::transfer;
   }
   if(!copySource && !sdSource)return;
-  static uint8_t block[4096];
+  alignas(4) static uint8_t block[2048];
   size_t n=std::min(sizeof(block),size_t(offer.size-written));
   bool ok=true;
   if(written<offer.size){
@@ -212,7 +252,7 @@ static void copyLocalMap(){
   Serial.printf("WorldCopy %s verified=%d\n",flashTarget?"flash":"SD",ok);
   if(sdSource || stage)storageIO::run("map-close",[]{bool ok=sdSource.close();return stage.close() && ok;});
   copySource=nullptr;localCopyActive=verifyingCopy=false;mapBusy=false;sdFailed=!ok;
-  dirty=true;
+  finishNotice(ok);
 }
 static void pollStorage(){
   static uint32_t nextProbe;
@@ -243,6 +283,7 @@ static String copyStatus(){
   return String(verifyingCopy?tr("Ellenőrzés ","Verifying "):tr("Másolás ","Copying "))+pc+"%";
 }
 static void tick(){
+  if((copyNotice==CopyNotice::complete || copyNotice==CopyNotice::failed) && due(millis(),noticeUntil))hideCopyNotice();
   pollStorage();copyLocalMap();
   if(!queue)queue=xQueueCreate(1,sizeof(Message));
   Message m;
@@ -265,7 +306,7 @@ static void tick(){
   if(!queue || mapBusy || (!atlas && !mapConsent) || WiFi.status()!=WL_CONNECTED ||
      time(nullptr)<1700000000 || (!mapRecheck && !due(millis(),mapNext)))return;
   // Revalidate stored bytes daily, including changes made to a removable card.
-  if(!mapRecheck && !failures && atlas)loadMap(false);
+  if(!mapRecheck && !failures && atlas)loadMap(false,true);
   auto local=new(std::nothrow) MapRecord(installedRecord);
   if(!local)return;
   mapRecheck=false;mapBusy=true;

@@ -27,7 +27,7 @@ FIELDS = {
     "LIGHT": ("A kijelző háttérvilágítása 1–16 fokozatban.", "Set display backlight from 1 to 16."),
     "KEY_LIGHT": ("A billentyűzet háttérvilágítása 0–100% között.", "Set keyboard backlight from 0 to 100%."),
     "SAVER": ("Az óra megjelenítése a megadott inaktív idő után. A 0 kikapcsolja az időzítést.", "Show the clock after this many idle minutes. Set to 0 to disable the timer."),
-    "MAP_STORAGE": ("Automatikus, Belső vagy SD. Automatikus módban a belső térkép írható kártyára másolódik és ellenőrzésen megy át.", "Automatic, Internal or SD. Automatic copies the internal map to a writable card and verifies it."),
+    "MAP_STORAGE": ("Automatikus, Belső vagy SD. Automatikus módban a belső térkép írható kártyára másolódik. Az Adatmásolás ablak mutatja a másolás és a visszaellenőrzés százalékát. Az × elrejti az ablakot.", "Automatic, Internal or SD. Automatic copies the internal map to a writable card. The Copying data window shows copy and verification progress. Tap × to hide it."),
     "LOGGING": ("Környezeti mérések és akkufeszültség mentése percenként a kártya flightdeck-env.csv fájljába.", "Write environmental readings and battery voltage to flightdeck-env.csv on the card every minute."),
 }
 
@@ -43,7 +43,7 @@ PAGES = {
         ("Hardveradatok", "Hardware details", "GPS, I²C, tápellátás, bevitel, LoRa, mikrofon, Wi-Fi és napi ADS-B-keret.", "Inspect GPS, I²C, power, input, LoRa, microphone, Wi-Fi and the daily ADS-B quota."),
         ("Hangpróba [B] / SD újra [R]", "Speaker [B] / Retry SD [R]", "Hangjelzés lejátszása vagy a kártya újrapróbálása. Hiányzó térképnél innen újranyitható a letöltés.", "Play a test tone or retry the card. Reopen the map download here if the map is missing.")],
     2: [],
-    -1: [("Óra és ébresztés", "Clock and wake", "Azonnal megjeleníti a pihenőórát. Érintés, billentyű vagy trackball-mozdulat visszahozza az előző lapot.", "Show the idle clock immediately. Touch the screen, press a key or move the trackball to return.")],
+    -1: [("Óra és ébresztés", "Clock and wake", "Két kis repülő járja be a teljes kijelzőt az óra mögött. A szélekről visszapattannak. Érintés, billentyű vagy trackball-mozdulat visszahozza az előző lapot.", "Two small planes fly behind the clock, crossing the whole display and bouncing off its edges. Touch the screen, press a key or move the trackball to return.")],
 }
 
 def read(name):
@@ -97,9 +97,9 @@ def render(lang):
     title = t("Menütérkép","Menu map")
     previews = {
         0: t("ui-153/airspace","wifi131-traffic-en"),
-        1: "v153-instruments-" + lang, 2: "v153-settings-" + lang,
+        1: t("v154-instruments-hu","v153-instruments-en"), 2: "v153-settings-" + lang,
         3: t("ui-153/rain","wifi131-rain-en"), 4: t("ui-153/heat","wifi131-heat-en"),
-        -1: "ui-153/sleep",
+        -1: "v154-saver",
     }
     nav, sections = [], []
     for key in menu:
@@ -124,7 +124,8 @@ def render(lang):
                 body.append(f"<dt>{escape(item[i])}</dt><dd>{escape(item[i+2])}</dd>")
             body.append("</dl>")
         nav.append("</li>")
-        image = f'<a class="preview" href="../images/{previews[key]}.png"><img src="../images/{previews[key]}.png" width="320" height="240" loading="lazy" alt="{name}"></a>'
+        filename = previews[key] + (".gif" if key == -1 else ".png")
+        image = f'<a class="preview" href="../images/{filename}"><img src="../images/{filename}" width="320" height="240" loading="lazy" alt="{name}"></a>'
         sections.append(f'<section id="{href}"><h2>{name}{shortcut}</h2>{image}{"".join(body)}</section>')
     startup=t("Indulás és térképletöltés","Startup and map download")
     startup_text=t("Az indítóképernyő mutatja a verziót és a GitHub QR-kódját. Hiányzó világtérképnél a Letöltés gomb indítja az átvitelt, a Később gombbal továbbléphetsz a Wi-Fi beállításához. A folyamatjelző mutatja a letöltést.", "The startup screen shows the version and GitHub QR code. If the world map is missing, choose Download to transfer it or Later to set up Wi-Fi first. A progress indicator shows the transfer.")
@@ -135,8 +136,8 @@ def render(lang):
 <header><a href="../../?lang={lang}" class="brand">✈ FlightDeck</a><nav aria-label="Language"><a href="hu.html" lang="hu">Magyar</a> · <a href="en.html" lang="en">English</a></nav></header>
 <main><div class="hero"><div><p class="ver">FlightDeck v{version}</p><h1>{title}</h1>
 <p>{t("A ☰ gomb vagy az M nyitja meg a főmenüt. A lapok mellett a közvetlen gyorsbillentyűjük látható.", "Open the main menu with ☰ or M. The key beside each page opens it directly.")}</p>
-<a class="poster" href="../images/flightdeck-v153-overview-hu.png">{t("Összes képernyő egy képen · v1.5.3", "All screens in one image · v1.5.3, Hungarian")} ↗</a></div>
-<img src="../images/v153-splash.png" width="320" height="240" alt="{t("Az 1.5.3 indítóképernyője","The v1.5.3 startup screen")}"></div>
+<a class="poster" href="../images/flightdeck-v154-overview-hu.png">{t("Összes képernyő egy képen · v1.5.4", "All screens in one image · v1.5.4, Hungarian")} ↗</a></div>
+<img src="../images/v154-splash.png" width="320" height="240" alt="{t("Az 1.5.4 indítóképernyője","The v1.5.4 startup screen")}"></div>
 <div class="layout"><aside><h2>☰ &nbsp;{t("Főmenü","Main menu")}</h2><nav aria-label="{title}"><ul>{''.join(nav)}</ul></nav></aside>
 <article>{''.join(sections)}<section><h2>{startup}</h2><p>{startup_text}</p></section></article></div></main></html>
 '''

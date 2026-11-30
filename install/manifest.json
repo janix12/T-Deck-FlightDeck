@@ -1,6 +1,6 @@
 {
   "device": "lilygo-t-deck-esp32s3",
-  "version": "1.5.3",
-  "size": 1459840,
-  "sha256": "6f384d7a833be75489df3efed81fb481d04f4b588752b2eb5f0a93fb7bf12bdc"
+  "version": "1.5.4",
+  "size": 1466224,
+  "sha256": "bcde6bd4d7ff7df7a8333e002872c0e25396ce5ba733f8b5404a32b6616f34ee"
 }
