@@ -10,9 +10,13 @@ A **Firmware-verzió** listában alapból a legfrissebb kiadás van kiválasztva
 
 Nézd meg, melyik település fölött jár egy repülő. A FlightDeck a LilyGO T-Deck 320 × 240 pixeles kijelzőjén repülőtérképet, gépadatlapot, mozgó esőradart és hőmérsékleti térképet jelenít meg. A repülők ADS-B helyzetjelentései Wi-Fi-n érkeznek. Opcionális GPS-szel a térkép utazás közben követi a helyzetedet.
 
-![A FlightDeck 1.5.4 indítóképernyője a verziószámmal és a projekt GitHub-oldalára vezető QR-kóddal.](docs/images/v154-splash.png)
+![A FlightDeck 1.5.5 indítóképernyője a verziószámmal és a projekt GitHub-oldalára vezető QR-kóddal.](docs/images/v155-splash.png)
 
-**[Menütérkép és funkciólista](https://janix12.github.io/T-Deck-FlightDeck/docs/menu/hu.html)** · [Az 1.5.4 összes képernyője egy nagyítható képen](docs/images/flightdeck-v154-overview-hu.png)
+**[Menütérkép és funkciólista](https://janix12.github.io/T-Deck-FlightDeck/docs/menu/hu.html)** · [Az 1.5.5 összes képernyője egy nagyítható képen](docs/images/flightdeck-v155-overview-hu.png)
+
+Az 1.5.5 felső sávjában az óra melletti körív a következő frissítésig fogy. A Légtérben az ADS-B-lekérést, az Esőradaron és a Hőtérképen az adott réteg frissítését követi. Lekérés közben borostyánszínű pont látszik.
+
+![Az 1.5.5 állapotsávja a Légtér lapon](docs/images/v155-airspace-hu.png)
 
 | Élő forgalom · 29 gép Budapest körül | Repülőlista · DLH6CH kiválasztva |
 |:---:|:---:|
@@ -24,7 +28,7 @@ Nézd meg, melyik település fölött jár egy repülő. A FlightDeck a LilyGO 
 | **Műszerek · v1.5.4** | **Beállítások · v1.5.3** |
 | ![A szenzorkártyák alatt látszik a RAM és a PSRAM foglaltsága, valamint a két CPU-mag terhelése és a szabadhelymérés előrehaladása.](docs/images/v154-instruments-hu.png) | ![A Kijelző és eszköz lap műveletikonjai.](docs/images/v153-settings-hu.png) |
 
-A repülőforgalmi és időjárási képek a v1.3.1, a beállítási lapok a v1.5.3, az indítókép és a Műszerek lap a v1.5.4 kijelzőjéről származnak. A lapcím melletti három ív az aktív Wi-Fi-kapcsolatot mutatja. A radaron az ADS-B-lekéréskor észlelt 29 gép és a követésre kiválasztott DLH6CH járat látszik. A felület nyelve a **Beállítások → Nyelv** sorban váltható. [Korábbi példa az API-korlát jelzésére](docs/images/airspace.png)
+A táblázat forgalmi és időjárási képei az 1.3.1-es, a beállítások képei az 1.5.3-as, a Műszerek képe az 1.5.4-es verzióból származnak. Az indítókép az 1.5.5-ös firmware képanyagából készült. A lapcím melletti három ív az aktív Wi-Fi-kapcsolatot mutatja. A radaron az ADS-B-lekéréskor észlelt 29 gép és a követésre kiválasztott DLH6CH járat látszik. A felület nyelve a **Beállítások → Nyelv** sorban váltható. [Korábbi példa az API-korlát jelzésére](docs/images/airspace.png)
 
 | Térkép és géplista a trackballal | Térkép mozgatása érintéssel |
 |:---:|:---:|

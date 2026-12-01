@@ -352,7 +352,7 @@ static const char *pageTitle(int p){
   }
 }
 static const int menuPages[]={0,3,4,1,2,-1};
-static int titleRight;
+static int titleRight,cardCloseX,statusClockX;
 static const char *menuTitle(int i){return i==5?tr("Képernyőpihenő","Sleep now"):pageTitle(menuPages[i]);}
 static void goPage(int p){
   if(choosingNetwork){WiFi.scanDelete();choosingNetwork=false;}
@@ -445,6 +445,39 @@ static void renderSaver(){
   presentScreen(full?nullptr:patches,2);
   previousClock=clock;previousDrift=drift;saverFirstFrame=false;
 }
+static uint32_t trafficRetryDelay(){return apiCode==-104?60000UL:1000UL;}
+static void drawRefreshRing(int x,int y){
+  constexpr int outer=7,inner=5;
+  screen.drawArc(x,y,outer,inner,0,360,grid,bg);
+  const uint32_t utc=time(nullptr),now=millis();
+  if(menuOpen || WiFi.status()!=WL_CONNECTED || utc<trafficClockFloor)return;
+  uint32_t remaining=0,interval=0;
+  if(weatherPage()){
+    const int slot=page-3;
+    if(wxBusy && lastWxJob.layer==page){screen.fillCircle(x,y,2,amber);return;}
+    if(!nextWx[slot] || due(now,nextWx[slot]))return;
+    auto view=weatherView();
+    if(!sameWx(wxCache[slot].at,view) && !sameWx(lastWxJob,view))return;
+    remaining=nextWx[slot]-now;
+    interval=weatherInterval(wxCache[slot].code);
+  }else if(page==0 && budgetReady){
+    if(busy){screen.fillCircle(x,y,2,amber);return;}
+    const uint32_t allowed=budget.nextAllowed(cfg[PERIOD].toInt());
+    if(allowed>utc && budget.last){
+      remaining=allowed-utc;
+      interval=allowed-budget.last;
+    }
+    if(nextFetch && !due(now,nextFetch) && uint64_t(remaining)*1000 < nextFetch-now){
+      remaining=nextFetch-now;
+      interval=trafficRetryDelay();
+    }
+  }
+  if(!remaining || !interval)return;
+  const int sweep=uint64_t(std::min(remaining,interval))*360/interval;
+  // TFT_eSPI measures clockwise from six o'clock. Start at twelve.
+  if(sweep==360)screen.drawArc(x,y,outer,inner,0,360,mint,bg);
+  else if(sweep)screen.drawArc(x,y,outer,inner,180,(180+sweep)%360,mint,bg);
+}
 static void render(){
   if(splashUntil && !due(millis(),splashUntil))return;
   splashUntil=0;
@@ -461,15 +494,22 @@ static void render(){
   int titleW=labelWidth(title,2)+31;titleRight=38+titleW;pill(38,3,titleW,26);
   drawWifiIcon(43,8,currentWifiLink());
   centeredLabel(63,3,titleW-31,26,title,ink);
-  pill(221,3,95,26);
-  drawBatteryIcon(224,8,batteryPercent(batteryEstimateV),externalPower);
+  constexpr int pad=4,gap=4,batteryW=37,gpsW=5,ringW=16,right=316;
+  const int clockW=labelWidth("88:88",2),statusW=2*pad+batteryW+clockW+gpsW+ringW+3*gap;
+  const int statusX=right-statusW;
+  statusClockX=statusX+pad+batteryW+gap;
+  pill(statusX,3,statusW,26);
+  drawBatteryIcon(statusX+pad,8,batteryPercent(batteryEstimateV),externalPower);
   bool showUpdate=otaState==UpdateState::available && (millis()/4000)%2;
-  centeredLabel(265,3,43,26,showUpdate?String("FW+"):clockText(),showUpdate?mint:ink);screen.fillCircle(310,16,2,hasFix()?mint:muted);
+  centeredLabel(statusClockX,3,clockW,26,showUpdate?String("FW+"):clockText(),showUpdate?mint:ink);
+  screen.fillCircle(statusClockX+clockW+gap+2,16,2,hasFix()?mint:muted);
+  drawRefreshRing(right-pad-ringW/2,16);
+  cardCloseX=statusX-gap-closeButtonWidth;
   if(page==0 && cardOpen && !menuOpen){
-    pill(cardX,3,closeButtonWidth,26);
+    pill(cardCloseX,3,closeButtonWidth,26);
     for(int i=0;i<8;++i){
-      screen.fillRect(cardX+(closeButtonWidth-9)/2+i,12+i,2,1,ink);
-      screen.fillRect(cardX+(closeButtonWidth-9)/2+7-i,12+i,2,1,ink);
+      screen.fillRect(cardCloseX+(closeButtonWidth-9)/2+i,12+i,2,1,ink);
+      screen.fillRect(cardCloseX+(closeButtonWidth-9)/2+7-i,12+i,2,1,ink);
     }
   }
   if(menuOpen){
@@ -660,7 +700,7 @@ static void touchInput(bool down,int x,int y){
       pressed=true;return;
     }
     auto startDrag=[&](){dragMap=true;scrolled=false;startPage=page;firstX=lastX=x;firstY=lastY=y;};
-    if(x>=264 && y<31 && otaState==UpdateState::available){goPage(2);field=FW_UPDATE;updateScreen=true;}
+    if(x>=statusClockX && y<31 && otaState==UpdateState::available){goPage(2);field=FW_UPDATE;updateScreen=true;}
     else if(x<38 && y<32)toggleMenu();
     else if(menuOpen){if(x<170 && y>=37 && y<231)goPage(menuPages[min(5,(y-37)/32)]);else menuOpen=false;}
     else if((page==0 || weatherPage()) && x>=38 && x<titleRight && y>=3 && y<29){
@@ -709,7 +749,7 @@ static void touchInput(bool down,int x,int y){
         instrumentFocus=x<156?1:2;instrumentAction(instrumentFocus);
       }
     }
-    else if(page==0 && cardOpen && x>=cardX && x<cardX+closeButtonWidth && y<cardTop){
+    else if(page==0 && cardOpen && x>=cardCloseX && x<cardCloseX+closeButtonWidth && y<cardTop){
       cardOpen=false;cardList=false;
     }
     else if(page==0 && cardOpen && x>=cardX && y>=cardTop && y<cardBodyY){
@@ -771,7 +811,7 @@ static void handleTraffic(){
       listCursor=constrain(nextCursor,0,max(0,traffic.count-1));
       if(cardOpen && cardList)cardBall(0);
     }
-    nextFetch=now+(apiCode==-104?60000UL:1000UL);dirty=true;
+    nextFetch=now+trafficRetryDelay();dirty=true;
   }
   if(nextFetch && due(now,nextFetch))nextFetch=0;
   if(!busy && !nextFetch && !menuOpen && !sleeping && !bench.active && page==0 && budgetReady && WiFi.status()==WL_CONNECTED){

@@ -96,9 +96,9 @@ def render(lang):
     props = ";".join(f"--{key}:#{value}" for key,value in zip(("bg","ink","muted","line","accent","amber","card"),colors))
     title = t("Menütérkép","Menu map")
     previews = {
-        0: t("ui-153/airspace","wifi131-traffic-en"),
-        1: t("v154-instruments-hu","v153-instruments-en"), 2: "v153-settings-" + lang,
-        3: t("ui-153/rain","wifi131-rain-en"), 4: t("ui-153/heat","wifi131-heat-en"),
+        0: t("v155-airspace-hu","wifi131-traffic-en"),
+        1: t("v155-instruments-hu","v153-instruments-en"), 2: "v153-settings-" + lang,
+        3: t("v155-rain-hu","wifi131-rain-en"), 4: t("v155-heat-hu","wifi131-heat-en"),
         -1: "v154-saver",
     }
     nav, sections = [], []
@@ -136,8 +136,9 @@ def render(lang):
 <header><a href="../../?lang={lang}" class="brand">✈ FlightDeck</a><nav aria-label="Language"><a href="hu.html" lang="hu">Magyar</a> · <a href="en.html" lang="en">English</a></nav></header>
 <main><div class="hero"><div><p class="ver">FlightDeck v{version}</p><h1>{title}</h1>
 <p>{t("A ☰ gomb vagy az M nyitja meg a főmenüt. A lapok mellett a közvetlen gyorsbillentyűjük látható.", "Open the main menu with ☰ or M. The key beside each page opens it directly.")}</p>
-<a class="poster" href="../images/flightdeck-v154-overview-hu.png">{t("Összes képernyő egy képen · v1.5.4", "All screens in one image · v1.5.4, Hungarian")} ↗</a></div>
-<img src="../images/v154-splash.png" width="320" height="240" alt="{t("Az 1.5.4 indítóképernyője","The v1.5.4 startup screen")}"></div>
+<p>{t("A felső sávban az akkumulátor töltöttsége vagy az USB-táp jelzése és a helyi idő látható. A Légtér, az Esőradar és a Hőtérkép lapján az óra melletti körív a következő adatfrissítésig fogy. A borostyánszínű középpont folyamatban lévő lekérést jelez.", "The top bar shows battery charge or USB power and the local time. On Airspace, Rain radar and Heat map, the arc beside the clock shrinks until the next data refresh. An amber dot marks a request in progress.")}</p>
+<a class="poster" href="../images/flightdeck-v155-overview-hu.png">{t("Összes képernyő egy képen · v1.5.5", "All screens in one image · v1.5.5, Hungarian")} ↗</a></div>
+<img src="../images/v155-splash.png" width="320" height="240" alt="{t("Az 1.5.5 indítóképernyője","The v1.5.5 startup screen")}"></div>
 <div class="layout"><aside><h2>☰ &nbsp;{t("Főmenü","Main menu")}</h2><nav aria-label="{title}"><ul>{''.join(nav)}</ul></nav></aside>
 <article>{''.join(sections)}<section><h2>{startup}</h2><p>{startup_text}</p></section></article></div></main></html>
 '''

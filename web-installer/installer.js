@@ -3,8 +3,10 @@ import { installFirmware } from "./flash.js?v=storage151";
 const en = {
   menuGuide: "Menu map and features",
   screenPoster: "Full-size screen overview (Hungarian)",
-  splashAlt: "A jet over a map, with the FlightDeck v1.5.4 label and a QR code linking to the GitHub project.",
-  splashCaption: "FlightDeck 1.5.4 · Startup screen",
+  splashAlt: "A jet over a map, with the FlightDeck v1.5.5 label and a QR code linking to the GitHub project.",
+  splashCaption: "FlightDeck 1.5.5 · Startup screen",
+  refreshAlt: "The green arc next to the clock shows the time remaining before Airspace refreshes.",
+  refreshCaption: "The arc beside the clock shrinks until the next refresh.",
   storageAlt: "The Storage settings page with Map storage set to Automatic.",
   storageCaption: "Map storage · Automatic mode",
   mapModes: "Internal keeps reading from flash after copying. SD prefers the card for downloads. Wi-Fi updates preserve the partition layout on older installations. If the legacy data partition holds unrelated files, use a writable card.",

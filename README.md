@@ -10,9 +10,13 @@ The **Firmware version** list selects the latest release by default. To restore 
 
 See which town an aircraft is flying over. FlightDeck turns the 320 × 240 display of a LilyGO T-Deck into a flight map with aircraft details, animated rain radar and a temperature map. Aircraft positions come from ADS-B reports over Wi-Fi. An optional GPS sets the map centre as you travel.
 
-![The FlightDeck 1.5.4 startup screen with its version number and a QR code linking to the GitHub project.](docs/images/v154-splash.png)
+![The FlightDeck 1.5.5 startup screen with its version number and a QR code linking to the GitHub project.](docs/images/v155-splash.png)
 
-**[Menu map and features](https://janix12.github.io/T-Deck-FlightDeck/docs/menu/en.html)** · [Full-size v1.5.4 screen overview in Hungarian](docs/images/flightdeck-v154-overview-hu.png)
+**[Menu map and features](https://janix12.github.io/T-Deck-FlightDeck/docs/menu/en.html)** · [Full-size v1.5.5 screen overview in Hungarian](docs/images/flightdeck-v155-overview-hu.png)
+
+In v1.5.5, the arc beside the clock shrinks until the next refresh. It follows ADS-B on Airspace and the selected layer on Rain radar and Heat map. An amber dot marks a request in progress.
+
+![The v1.5.5 status bar on Airspace](docs/images/v155-airspace-hu.png)
 
 | Live traffic · 29 aircraft around Budapest | Aircraft list · DLH6CH selected |
 |:---:|:---:|
@@ -24,7 +28,7 @@ See which town an aircraft is flying over. FlightDeck turns the 320 × 240 displ
 | **Instruments · v1.5.3** | **Settings · v1.5.3** |
 | ![Memory usage, per-core CPU load and the microSD “No card” indicator on the Instruments screen.](docs/images/v153-instruments-en.png) | ![Action icons on the Display and device settings page.](docs/images/v153-settings-en.png) |
 
-The traffic and weather screens were captured on v1.3.1. The startup screen was captured on v1.5.4. The English Instruments and Settings screens were captured on v1.5.3. The three waves beside the page title show an active Wi-Fi connection. The radar recorded 29 aircraft in one live ADS-B update, with DLH6CH selected for tracking. Choose **Beállítások → Nyelv → English** for the English interface. [Earlier example of the API limit notice](docs/images/airspace.png)
+The traffic and weather screens were captured on v1.3.1. The startup image uses the v1.5.5 firmware artwork. The English Instruments and Settings screens were captured on v1.5.3. The three waves beside the page title show an active Wi-Fi connection. The radar recorded 29 aircraft in one live ADS-B update, with DLH6CH selected for tracking. Choose **Beállítások → Nyelv → English** for the English interface. [Earlier example of the API limit notice](docs/images/airspace.png)
 
 | Using the trackball | Using the touchscreen |
 |:---:|:---:|

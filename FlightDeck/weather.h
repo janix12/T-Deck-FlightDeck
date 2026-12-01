@@ -14,6 +14,7 @@ static bool wxBusy,playing=true;
 static int rainIndex=-1;
 static uint32_t nextWx[2],lastWxAttempt;
 static WxRequest lastWxJob{};
+static uint32_t weatherInterval(int code){return code==200?600000UL:60000UL;}
 static float mercY(float lat){return asinhf(tanf(radians(constrain(lat,-85.f,85.f))));}
 static void releaseWx(WxFrame &w){for(auto &p:w.rain){free(p);p=nullptr;}}
 
@@ -219,7 +220,7 @@ static void weatherTick(){
     if(reply.code==pollPaused){releaseWx(reply);nextWx[slot]=0;}
     else if(reply.code==200 && reply.frames){releaseWx(old);old=reply;rainIndex=-1;}
     else {releaseWx(reply);old.code=reply.code;}
-    if(reply.code!=pollPaused)nextWx[slot]=millis()+(reply.code==200?600000:60000);
+    if(reply.code!=pollPaused)nextWx[slot]=millis()+weatherInterval(reply.code);
     dirty=true;
     Serial.printf("WEATHER layer=%d code=%d frames=%d epoch=%ld center=%.4f,%.4f\n",reply.at.layer,reply.code,reply.frames,(long)reply.stamp[0],reply.at.lat,reply.at.lon);
     if(reply.at.layer==4 && reply.frames)Serial.printf("HEAT source=%s center_C=%.1f\n",reply.metar?"METAR":"Open-Meteo",reply.temps[4]);

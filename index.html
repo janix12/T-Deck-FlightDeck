@@ -29,14 +29,18 @@
       <details><summary data-t="mapTitle">Hogyan kerül a térkép az SD-re, és hogyan frissül?</summary><p data-t="mapFirst">Friss USB-telepítés után válaszd a Letöltés gombot. A FlightDeck Wi-Fi-n a belső tárra tölti az 5,84 MB-os térképet, SD nélkül is. Ha előbb a Wi-Fi-t állítanád be, válaszd a Később gombot.</p><p data-t="mapCopy">Beállítások → Tárhely → Térkép tárhelye. Automatikus módban helyezz be egy írható microSD-t a bekapcsolt készülékbe. A T-Deck a belső példányt internet nélkül átmásolja, visszaolvassa, majd ellenőrzi az SHA-256-ot. Az Adatmásolás ablak mutatja a másolás és a visszaellenőrzés százalékát. Másolás és szabadhelymérés közben is válthatsz lapot. Csak egyezés után használja a /WORLD.FDM fájlt. Ha kiveszed a kártyát, visszatér az érvényes belső példányhoz.</p><p data-t="mapModes">Belső módban a térkép olvasása másolás után is a belső tárból folytatódik. SD módban a letöltés elsődleges célja a kártya. Régebbi készüléken a Wi-Fi-s frissítés megtartja a partíciókat. Ha a régi adatpartíciót más adatok foglalják, használj írható SD-t.</p><p data-t="mapCheck">Induláskor, majd 24 óránként a készülék lekéri a GitHubról a kis verziófájlt. Naprakész térképnél ezzel végez. Új kiadásnál automatikusan letölti a csomagot, és aktiválás előtt SHA-256-tal ellenőrzi a tárolt fájlt. Sérülés vagy megszakadt letöltés után újrapróbálja, amikor van Wi-Fi és szinkronizált az óra.</p></details>
       <div id="feedback" aria-live="polite" role="status"><span id="status"></span> <span id="percent"></span></div>
       <progress hidden id="progress" max="100" value="0" aria-label="USB"></progress>
-      <p><a id="menu-guide" href="./docs/menu/hu.html" data-t="menuGuide">Menütérkép és funkciólista</a> · <a href="./docs/images/flightdeck-v154-overview-hu.png" data-t="screenPoster">Nagy képernyőtabló</a></p>
+      <p><a id="menu-guide" href="./docs/menu/hu.html" data-t="menuGuide">Menütérkép és funkciólista</a> · <a href="./docs/images/flightdeck-v155-overview-hu.png" data-t="screenPoster">Nagy képernyőtabló</a></p>
       <noscript>A telepítéshez engedélyezd a JavaScriptet. / Enable JavaScript to install via USB.</noscript>
     </section>
     <aside>
       <div class="screens">
         <figure id="splash">
-          <img src="./docs/images/v154-splash.png" width="320" height="240" alt="Repülőgép egy térkép felett, alul a FlightDeck v1.5.4 felirat és a projekt GitHub-oldalára vezető QR-kód." data-alt="splashAlt">
-          <figcaption data-t="splashCaption">FlightDeck 1.5.4 · Indítóképernyő</figcaption>
+          <img src="./docs/images/v155-splash.png" width="320" height="240" alt="Repülőgép egy térkép felett, alul a FlightDeck v1.5.5 felirat és a projekt GitHub-oldalára vezető QR-kód." data-alt="splashAlt">
+          <figcaption data-t="splashCaption">FlightDeck 1.5.5 · Indítóképernyő</figcaption>
+        </figure>
+        <figure id="refresh-countdown">
+          <img src="./docs/images/v155-airspace-hu.png" width="320" height="240" alt="A Légtér lap felső sávjában az óra melletti zöld körív a következő adatfrissítésig hátralévő időt mutatja." data-alt="refreshAlt">
+          <figcaption data-t="refreshCaption">Az óra melletti körív a következő frissítésig fogy.</figcaption>
         </figure>
         <figure id="map-copy">
           <img src="./docs/images/v154-sd-copy-hu.png" width="320" height="240" alt="A térkép másolása a microSD-kártyára 20%-nál tart." data-alt="copyAlt">
@@ -47,7 +51,7 @@
           <figcaption data-t="storageCaption">Térkép tárhelye · Automatikus mód</figcaption>
         </figure>
         <figure id="instrument-cards">
-          <img src="./docs/images/v154-instruments-hu.png" data-en-src="./docs/images/v153-instruments-en.png" width="320" height="240" alt="A Műszerek lapon a hőmérséklet, a páratartalom, a légnyomás, a memória és a CPU-k terhelése látszik. A microSD szabadhelymérése 33%-nál tart." data-alt="instrumentCardsAlt">
+          <img src="./docs/images/v155-instruments-hu.png" data-en-src="./docs/images/v153-instruments-en.png" width="320" height="240" alt="A Műszerek lapon a hőmérséklet, a páratartalom, a légnyomás, a memória és a CPU-k terhelése látszik. A készülék méri a microSD szabad helyét." data-alt="instrumentCardsAlt">
           <figcaption data-t="instrumentCardsCaption">Műszerek · szenzorok, memória, CPU és microSD</figcaption>
         </figure>
         <figure id="settings">
@@ -108,6 +112,6 @@
       <a id="manual" class="manual" href="https://github.com/janix12/T-Deck-FlightDeck/releases/latest" data-t="manual">Firmware letöltése és kézi telepítés ↗</a>
     </aside>
   </main>
-  <script type="module" src="./web-installer/installer.js?v=menu154"></script>
+  <script type="module" src="./web-installer/installer.js?v=menu155"></script>
 </body>
 </html>
